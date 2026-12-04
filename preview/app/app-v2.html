@@ -1,0 +1,1764 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#f5f5f7">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>BookView LLC — Stage 2 (cloud build)</title>
+<style>
+  :root{
+    --bg:#f5f5f7; --surface:#ffffff; --ink:#1d1d1f; --sub:#6e6e73; --faint:#86868b;
+    --hair:#e8e8ed; --blue:#0071e3; --green:#34c759; --amber:#ff9f0a; --red:#ff3b30;
+    --bubble:#e9e9eb; --radius:20px;
+    --shadow:0 4px 24px rgba(0,0,0,.06), 0 1px 3px rgba(0,0,0,.04);
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:var(--bg);color:var(--ink);
+    font:16px/1.55 -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Helvetica,Arial,sans-serif;
+    -webkit-font-smoothing:antialiased;padding:0 20px 60px}
+  .wrap{max-width:1120px;margin:0 auto}
+  /* header */
+  header{padding:44px 0 8px;text-align:center}
+  .logo{font-size:30px;font-weight:700;letter-spacing:3px}
+  .logo span{color:var(--blue)}
+  .tagline{color:var(--sub);font-size:15px;margin-top:4px;font-weight:400}
+  .sample-note{color:var(--faint);font-size:12.5px;margin-top:8px;letter-spacing:.2px}
+  /* segmented tabs */
+  .seg{display:flex;justify-content:center;margin:26px 0 30px}
+  .seg-inner{display:inline-flex;background:#e8e8ed;border-radius:12px;padding:2px;gap:2px}
+  .seg button{border:0;background:transparent;font:500 14.5px -apple-system,BlinkMacSystemFont,sans-serif;
+    color:var(--ink);padding:7px 18px;border-radius:10px;cursor:pointer;transition:all .18s}
+  .seg button.active{background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.12);font-weight:600}
+  /* layout */
+  .layout{display:grid;grid-template-columns:1fr 340px;gap:22px;align-items:start}
+  @media(max-width:900px){.layout{grid-template-columns:1fr}}
+  .card{background:var(--surface);border-radius:var(--radius);box-shadow:var(--shadow);padding:20px}
+  .card + .card{margin-top:22px}
+  h2{font-size:19px;font-weight:600;letter-spacing:-.2px;margin-bottom:4px}
+  .card-sub{color:var(--sub);font-size:13.5px;margin-bottom:16px}
+  /* KPI */
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:22px}
+  @media(max-width:700px){.kpis{grid-template-columns:repeat(2,1fr)}}
+  .kpi{background:var(--surface);border-radius:var(--radius);box-shadow:var(--shadow);padding:14px 18px}
+  .kpi .num{font-size:26px;font-weight:700;letter-spacing:-.5px}
+  .kpi .lbl{color:var(--sub);font-size:13px;margin-top:2px}
+  .kpi.warn .num{color:var(--amber)} .kpi.bad .num{color:var(--red)}
+  /* filters */
+  .filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+  .filters button{border:0;background:#eef0f3;color:var(--ink);font:500 13.5px -apple-system,sans-serif;
+    padding:6px 14px;border-radius:999px;cursor:pointer;transition:all .15s}
+  .filters button.active{background:var(--ink);color:#fff}
+  /* cases table */
+  table{width:100%;border-collapse:collapse}
+  th{font-size:12px;font-weight:600;color:var(--faint);text-transform:uppercase;letter-spacing:.6px;
+    text-align:left;padding:10px 8px;border-bottom:1px solid var(--hair)}
+  td{padding:8px;border-bottom:1px solid var(--hair);font-size:14px;vertical-align:middle}
+  tr:last-child td{border-bottom:0}
+  tbody tr{cursor:pointer;transition:background .12s}
+  tbody tr:hover{background:#fafafc}
+  .who{font-weight:600}
+  .dim{color:var(--sub);font-size:13.5px}
+  .pill{display:inline-block;font-size:12px;font-weight:600;padding:2.5px 9px;border-radius:999px;background:#eef4fd;color:var(--blue)}
+  .pill.ann{background:#f3eafd;color:#7d3ff2}.pill.adv{background:#e6f7ec;color:#1d8a4e}
+  .pill.med{background:#fdf0e4;color:#c77400}
+  .pill.mdc{background:#e0f5f2;color:#0b6e5d}.pill.den{background:#fdeef3;color:#a4133c}
+  .age{font-variant-numeric:tabular-nums}
+  .age.hot{color:var(--red);font-weight:600}
+  .flag{color:var(--red);font-size:12.5px;font-weight:600}
+  .flag.court{color:var(--amber)}
+  .money{font-variant-numeric:tabular-nums;font-weight:600}
+  /* renewals */
+  .renew-row{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--hair);font-size:14.5px}
+  .renew-row:last-child{border-bottom:0}
+  /* sheet (case detail) */
+  .sheet-back{position:fixed;inset:0;background:rgba(0,0,0,.28);backdrop-filter:blur(3px);
+    display:none;align-items:flex-end;justify-content:center;z-index:50}
+  .sheet-back.open{display:flex}
+  .sheet{background:#fff;width:min(620px,100%);max-height:86vh;overflow:auto;border-radius:24px 24px 0 0;
+    padding:28px 28px 34px;animation:up .25s ease}
+  @media(min-width:700px){.sheet-back{align-items:center}.sheet{border-radius:24px}}
+  @keyframes up{from{transform:translateY(24px);opacity:.6}to{transform:none;opacity:1}}
+  .sheet h3{font-size:22px;font-weight:700;letter-spacing:-.3px}
+  .sheet .meta{color:var(--sub);font-size:14px;margin:4px 0 16px}
+  .court-banner{background:#fff7ea;border:1px solid #ffe1ae;color:#8a5a00;border-radius:14px;
+    padding:12px 14px;font-size:14px;margin-bottom:16px}
+  .task{display:flex;gap:11px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--hair)}
+  .task:last-child{border-bottom:0}
+  .task input[type=checkbox]{width:19px;height:19px;margin-top:2px;accent-color:var(--blue);cursor:pointer;flex:none}
+  .task .t{font-size:15px}
+  .task.done .t{color:var(--faint);text-decoration:line-through}
+  .task .due{color:var(--faint);font-size:12.5px}
+  .task .due.over{color:var(--red);font-weight:600}
+  .stack-lbl{font-size:12px;font-weight:600;color:var(--faint);text-transform:uppercase;letter-spacing:.6px;margin:18px 0 4px}
+  .add-task{display:flex;gap:8px;margin-top:16px}
+  .add-task input{flex:1;border:1px solid var(--hair);border-radius:999px;padding:9px 15px;font-size:14.5px;outline:none}
+  .add-task input:focus{border-color:var(--blue)}
+  .btn{border:0;background:var(--blue);color:#fff;font:600 14.5px -apple-system,sans-serif;
+    padding:9px 18px;border-radius:999px;cursor:pointer}
+  .btn.plain{background:#eef0f3;color:var(--ink)}
+  .sheet-close{float:right;border:0;background:#eef0f3;width:30px;height:30px;border-radius:50%;
+    font-size:15px;cursor:pointer;color:var(--sub)}
+  /* licenses */
+  .lic{border:1px solid var(--hair);border-radius:16px;padding:18px;margin-bottom:14px}
+  .lic-head{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:6px}
+  .lic-state{font-size:17px;font-weight:600}
+  .lic-exp{font-size:14px;color:var(--sub);font-variant-numeric:tabular-nums}
+  .lic-exp.soon{color:var(--amber);font-weight:600}.lic-exp.ok{color:var(--green);font-weight:600}
+  .lic-ce{font-size:13.5px;color:var(--sub);margin-top:2px}
+  .chips{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}
+  .chip{font-size:13px;font-weight:500;padding:4.5px 11px;border-radius:999px;background:#e6f7ec;color:#1d8a4e}
+  .chip.no{background:#fdeceb;color:var(--red)}
+  .chip-lbl{font-size:12px;color:var(--faint);text-transform:uppercase;letter-spacing:.6px;font-weight:600;width:100%;margin-bottom:1px}
+  /* calendar */
+  .cal-tools{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+  .cal-nav{display:flex;align-items:center;gap:8px}
+  .navbtn{border:1px solid var(--hair);background:#fff;width:30px;height:30px;border-radius:50%;
+    font-size:16px;cursor:pointer;color:var(--sub);line-height:1;padding:0}
+  .mini-seg{display:inline-flex;background:#e8e8ed;border-radius:10px;padding:2px;gap:2px}
+  .mini-seg button{border:0;background:transparent;font:500 13px -apple-system,BlinkMacSystemFont,sans-serif;
+    padding:5px 13px;border-radius:8px;cursor:pointer;color:var(--ink)}
+  .mini-seg button.active{background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.12);font-weight:600}
+  /* month view — Google Calendar style: continuous full-bleed grid, solid bars */
+  .mhead{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));margin-bottom:4px}
+  .mhead div{font-size:12.5px;font-weight:600;color:var(--faint);text-transform:uppercase;letter-spacing:.5px;text-align:center}
+  .mcal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border-top:1px solid var(--hair);border-left:1px solid var(--hair)}
+  .mday{background:#fff;border-right:1px solid var(--hair);border-bottom:1px solid var(--hair);
+    min-height:118px;padding:5px 3px 6px;min-width:0;overflow:hidden}
+  .mday.out{opacity:.42}
+  .mnum{font-size:15px;font-weight:600;width:27px;height:27px;line-height:27px;border-radius:50%;
+    margin:0 auto 4px;text-align:center}
+  .mday.today .mnum{background:var(--blue);color:#fff;font-weight:700}
+  .mchip{font-size:11.5px;font-weight:600;color:#fff;background:#0071e3;border-radius:4px;
+    padding:2.5px 6px;margin:0 1px 3px;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .mchip.task{background:#e37400}.mchip.ren{background:#188038}.mchip.lic{background:#9334e6}.mchip.due{background:#b06000}
+  .mmore{font-size:11px;color:var(--sub);font-weight:600;padding-left:5px}
+  @media(max-width:640px){.mday{min-height:66px}.mchip{font-size:9.8px;padding:2px 4px}.calcard{padding:14px 8px}}
+  /* month mode on phone: full-bleed, whole month on one screen */
+  @media(max-width:900px){
+    /* month view takes over the screen, like the Google Calendar app */
+    body.monthfull header{display:none}
+    .calcard.monthmode .card-sub{display:none}
+    .calcard.monthmode{margin:0 -20px;border-radius:0;box-shadow:none;background:transparent;padding:8px 0 12px}
+    .calcard.monthmode .cal-tools, .calcard.monthmode .card-sub{padding:0 16px}
+    .calcard.monthmode .mcal{grid-auto-rows:1fr;border-left:0;border-right:0}
+    .calcard.monthmode .mday{min-height:0;background:#fff}
+    .calcard.monthmode .mchip{font-size:11.5px}
+  }
+  .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:10px}
+  @media(max-width:900px){.cal{grid-template-columns:repeat(2,1fr)}}
+  .day{background:#fbfbfd;border:1px solid var(--hair);border-radius:16px;padding:12px;min-height:118px}
+  .day.today{border-color:var(--blue);background:#f4f9ff}
+  .day .dname{font-size:12px;font-weight:600;color:var(--faint);text-transform:uppercase;letter-spacing:.5px}
+  .day .dnum{font-size:19px;font-weight:700;margin-bottom:7px}
+  .ev{font-size:12.8px;line-height:1.4;padding:6px 8px;border-radius:9px;background:#eef4fd;margin-bottom:6px}
+  .ev.task{background:#fdf0e4}.ev.due{background:#f3eafd}.ev.lic{background:#fff3d6}.ev.ren{background:#e6f7ec}
+  .ev .tm{color:var(--sub);font-size:11.8px;font-weight:600}
+  /* AI panel */
+  .ai{position:sticky;top:20px;display:flex;flex-direction:column;height:min(720px,calc(100vh - 40px))}
+  @media(max-width:900px){.ai{position:static;height:560px}}
+  .ai h2{display:flex;align-items:center;gap:8px}
+  .ai .dotlive{width:9px;height:9px;border-radius:50%;background:var(--green)}
+  .chat{flex:1;overflow-y:auto;padding:6px 2px;display:flex;flex-direction:column;gap:9px}
+  .msg{max-width:88%;padding:10px 14px;border-radius:19px;font-size:14.8px;line-height:1.5;white-space:pre-wrap}
+  .msg.bot{background:var(--bubble);align-self:flex-start;border-bottom-left-radius:6px}
+  .msg.user{background:var(--blue);color:#fff;align-self:flex-end;border-bottom-right-radius:6px}
+  .draft{background:#fff;border:1px solid var(--hair);border-radius:14px;padding:12px 14px;margin-top:8px}
+  .draft .dt{font-size:14px;margin-bottom:9px}
+  .draft .row{display:flex;gap:8px}
+  .draft button{border:0;font:600 13.5px -apple-system,sans-serif;padding:7px 15px;border-radius:999px;cursor:pointer}
+  .draft .ok{background:var(--blue);color:#fff}.draft .no{background:#eef0f3;color:var(--ink)}
+  .chips-ai{display:flex;gap:7px;flex-wrap:wrap;margin:10px 0}
+  .chips-ai button{border:1px solid var(--hair);background:#fff;color:var(--blue);
+    font:500 13px -apple-system,sans-serif;padding:6px 12px;border-radius:999px;cursor:pointer}
+  .ai-input{display:flex;gap:8px;border-top:1px solid var(--hair);padding-top:13px}
+  .ai-input input{flex:1;border:1px solid var(--hair);border-radius:999px;padding:10px 16px;font-size:14.8px;outline:none}
+  .ai-input input:focus{border-color:var(--blue)}
+  .ai-input button{border:0;background:var(--blue);color:#fff;width:40px;height:40px;border-radius:50%;
+    font-size:17px;cursor:pointer;flex:none}
+  .reset{color:var(--faint);font-size:12.5px;text-align:center;margin-top:26px;cursor:pointer}
+  footer{color:var(--faint);font-size:12.5px;text-align:center;margin-top:14px}
+  /* ===== v2.1 — app format: phone portrait / landscape ===== */
+  .tabbar{display:none}
+  @media(max-width:900px){
+    .seg{display:none}
+    body{padding-bottom:112px}
+    .layout{grid-template-columns:1fr}
+    .ai{display:none;position:static;height:calc(100vh - 200px)}
+    body.mv-ai .ai{display:flex}
+    body.mv-ai main{display:none}
+    .tabbar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:40;justify-content:space-around;
+      background:rgba(255,255,255,.92);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+      border-top:1px solid var(--hair);padding:8px 6px calc(8px + env(safe-area-inset-bottom))}
+    .tabbar button{border:0;background:none;font:500 10.5px -apple-system,BlinkMacSystemFont,sans-serif;
+      color:var(--faint);display:flex;flex-direction:column;align-items:center;gap:3px;padding:2px 10px;cursor:pointer}
+    .tabbar button.active{color:var(--blue)}
+    .tabbar svg{width:23px;height:23px}
+    header{padding-top:30px}
+  }
+  @media(max-width:640px){
+    /* phone keeps the desktop's one-line table — compact, not cards */
+    .card{padding:19px}
+    .casescard{padding:16px 10px}
+    table{table-layout:fixed}
+    th{font-size:10.5px;padding:8px 4px}
+    th:nth-child(1){width:15%} th:nth-child(2){width:13%} th:nth-child(3){width:21%}
+    th:nth-child(4){width:22%} th:nth-child(5){width:8%} th:nth-child(6){width:14%} th:nth-child(7){width:7%}
+    td{font-size:12px;padding:7px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    td .dim{font-size:11px}
+    td.stagec{white-space:normal}
+    .pill{font-size:10.5px;padding:2px 7px}
+    .flag .ftxt{display:none}
+    .seg{flex-wrap:wrap}
+    .cal{grid-template-columns:1fr}
+    .day{min-height:0}
+    .kpis{grid-template-columns:repeat(2,1fr)}
+  }
+  @media (orientation: landscape) and (max-height: 540px){
+    /* landscape phone: back to two columns, top tabs return */
+    .layout{grid-template-columns:1fr 320px}
+    .ai{display:flex;height:calc(100vh - 36px)}
+    body.mv-ai main{display:block}
+    .tabbar{display:none}
+    .seg{display:flex}
+    body{padding-bottom:56px}
+    header{padding-top:20px}
+  }
+
+  /* ================= v3.0 — Apple design layer =================
+     Grounded in Apple's Human Interface Guidelines: Dynamic Type scale
+     (Large Title 34 / Title 3 20 / Headline 17 / Body 17 / Footnote 13),
+     semantic colors (label / secondaryLabel / separator), grouped
+     background #f2f2f7 with white cards, translucent materials reserved
+     for the navigation layer (segmented bar, tab bar), 8pt spacing grid,
+     44pt targets, group with space first, then separators. */
+  :root{
+    --bg:#f2f2f7; --surface:#ffffff; --ink:#1c1c1e; --sub:rgba(60,60,67,.62); --faint:rgba(60,60,67,.42);
+    --hair:rgba(60,60,67,.14); --blue:#007aff; --green:#34c759; --amber:#ff9500; --red:#ff3b30;
+    --bubble:#e9e9eb; --radius:22px;
+    --shadow:0 1px 2px rgba(0,0,0,.03), 0 10px 30px rgba(0,0,0,.05);
+    --track:rgba(120,120,128,.14); --fill:rgba(120,120,128,.09);
+  }
+  body{font-size:16.5px;line-height:1.5;padding:0 20px 72px}
+  /* header — large-title treatment */
+  header{padding:40px 0 4px}
+  .logo{font-size:32px;font-weight:800;letter-spacing:2.5px}
+  .tagline{font-size:15.5px;color:var(--sub)}
+  .sample-note{font-size:11.5px;font-weight:600;letter-spacing:.6px;text-transform:uppercase;color:var(--faint)}
+  /* segmented control — translucent material, navigation layer only */
+  .seg{position:sticky;top:12px;z-index:30;margin:22px 0 26px}
+  .seg-inner{background:var(--track);border-radius:12px;padding:3px;
+    backdrop-filter:blur(18px) saturate(1.7);-webkit-backdrop-filter:blur(18px) saturate(1.7)}
+  .seg button{font-size:14.5px;padding:7px 20px;border-radius:9px;color:#3a3a3c}
+  .seg button.active{box-shadow:0 3px 10px rgba(0,0,0,.14), 0 0 1px rgba(0,0,0,.08)}
+  /* cards and type scale */
+  .card{padding:24px}
+  h2{font-size:20px;font-weight:700;letter-spacing:-.35px}
+  .card-sub{font-size:14.5px;color:var(--sub);margin-bottom:18px;line-height:1.45}
+  /* KPI summary cards */
+  .kpi{padding:18px 20px}
+  .kpi .num{font-size:33px;font-weight:750;letter-spacing:-.8px}
+  .kpi .lbl{font-size:13.5px;color:var(--sub);margin-top:3px}
+  /* filter chips */
+  .filters button{background:var(--fill);font-size:14px;padding:7px 15px}
+  /* cases table — one line per case, larger and airier */
+  th{font-size:11.5px;color:var(--sub);padding:10px}
+  td{font-size:15px;padding:13px 10px}
+  .who{font-size:16px;font-weight:650}
+  .dim{font-size:14px;color:var(--sub)}
+  tbody tr:hover{background:rgba(120,120,128,.05)}
+  .pill{font-size:12px;font-weight:650;padding:3.5px 9px;border-radius:7px;background:rgba(0,122,255,.12);color:#0066d6}
+  .pill.ann{background:rgba(175,82,222,.13);color:#9333c7}
+  .pill.adv{background:rgba(52,199,89,.15);color:#1d8a3f}
+  .pill.med{background:rgba(255,149,0,.16);color:#ad6800}
+  .pill.mdc{background:rgba(90,200,250,.2);color:#0b7ea4}
+  .pill.den{background:rgba(255,45,85,.1);color:#d7003f}
+  .flag{font-size:13px}
+  /* renewals */
+  .renew-row{font-size:15px;padding:11px 0}
+  /* case sheet */
+  .sheet{border-radius:26px 26px 0 0;padding:30px 30px 38px}
+  @media(min-width:700px){.sheet{border-radius:26px}}
+  .sheet h3{font-size:23px}
+  .sheet .meta{font-size:14.5px}
+  .court-banner{background:rgba(255,149,0,.12);border:0;color:#8a5a00;font-size:14.5px;border-radius:13px}
+  .task .t{font-size:16px}
+  .task input[type=checkbox]{width:21px;height:21px}
+  .task .due{font-size:13px;color:var(--sub)}
+  .add-task input{border:0;background:var(--fill);border-radius:12px;padding:11px 15px;font-size:15px}
+  .btn{background:var(--blue);border-radius:12px;padding:10px 20px;font-size:15px}
+  .btn.plain{background:var(--fill);color:var(--ink)}
+  .sheet-close{background:var(--fill);width:32px;height:32px}
+  /* licenses — grouped sub-cards */
+  #licenses .lic{border:0;background:var(--fill);border-radius:18px;padding:20px}
+  .lic-state{font-size:17.5px;font-weight:650}
+  .chip{background:rgba(52,199,89,.14);color:#1d8a3f;font-size:13.5px;padding:5px 12px}
+  .chip.no{background:rgba(255,59,48,.09);color:#d70015}
+  /* calendar */
+  .navbtn{border:0;background:var(--fill);width:34px;height:34px;font-size:18px;color:var(--ink)}
+  .mini-seg{background:var(--track);border-radius:10px;padding:2.5px}
+  .mini-seg button{border-radius:8px;padding:5.5px 14px;font-size:13.5px}
+  .mini-seg button.active{box-shadow:0 3px 8px rgba(0,0,0,.13)}
+  .day{background:rgba(120,120,128,.055);border:0;border-radius:14px;padding:11px}
+  .day.today{border:0;background:rgba(0,122,255,.07);box-shadow:inset 0 0 0 1.5px rgba(0,122,255,.55)}
+  .day .dname{color:var(--sub)}
+  .day .dnum{font-size:20px}
+  .ev{font-size:13px;border-radius:7px;padding:5.5px 8px;background:rgba(0,122,255,.12);color:#0057b8}
+  .ev.task{background:rgba(255,149,0,.17);color:#8a5a00}
+  .ev.due{background:rgba(175,82,222,.13);color:#7d2fb3}
+  .ev.lic{background:rgba(255,204,0,.22);color:#7a5c00}
+  .ev.ren{background:rgba(52,199,89,.16);color:#14713a}
+  .ev .tm{color:inherit;opacity:.65}
+  .mhead div{color:var(--sub)}
+  .mchip{background:#007aff}
+  .mchip.task{background:#ff9500}.mchip.ren{background:#34c759}.mchip.lic{background:#af52de}.mchip.due{background:#e37400}
+  /* assistant — iMessage metrics */
+  .msg{font-size:15.5px;padding:11px 15px;border-radius:20px}
+  .msg.bot{background:#e9e9eb}
+  .draft{border:0;background:var(--fill);border-radius:16px;padding:14px 16px}
+  .draft button{padding:8px 17px}
+  .draft .no{background:rgba(120,120,128,.16);color:var(--ink)}
+  .chips-ai button{border:0;background:var(--fill);color:var(--blue);font-size:13.5px;padding:7px 13px}
+  .ai-input{border-top:0}
+  .ai-input input{border:0;background:var(--fill);padding:11px 17px;font-size:15.5px}
+  /* tab bar — translucent material */
+  @media(max-width:900px){
+    .tabbar{background:rgba(250,250,252,.85);border-top:1px solid rgba(60,60,67,.16);
+      backdrop-filter:blur(20px) saturate(1.8);-webkit-backdrop-filter:blur(20px) saturate(1.8)}
+    .tabbar button{color:var(--sub);font-size:11px}
+  }
+  @media(max-width:640px){
+    td{font-size:12.5px;padding:10px 4px}
+    .who{font-size:13px}
+  }
+  /* ============ TASKS TAB (v3.0) — iOS Reminders pattern ============ */
+  .qa{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+  .qa input{flex:1;min-width:150px;border:0;background:var(--fill);border-radius:12px;
+    padding:11px 15px;font-size:15px;outline:none;font-family:inherit;color:var(--ink)}
+  .qa select{border:0;background:var(--fill);border-radius:12px;padding:11px 12px;
+    font-size:14.5px;font-family:inherit;color:var(--ink)}
+  .tgroup{font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:var(--sub);margin:22px 0 4px}
+  .tgroup.ov{color:var(--red)}
+  .tgroup.done{color:var(--faint)}
+  .trow{display:flex;align-items:flex-start;gap:12px;padding:11px 0;border-bottom:1px solid var(--hair)}
+  .trow:last-child{border-bottom:0}
+  .tcbox{flex:none;width:25px;height:25px;border-radius:50%;border:2px solid #c7c7cc;background:#fff;color:#fff;
+    font-size:14px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;margin-top:1px}
+  .tcbox.done{background:var(--blue);border-color:var(--blue)}
+  .tmain{flex:1;cursor:pointer;min-width:0}
+  .ttitle{font-size:16.5px;line-height:1.35}
+  .ttitle.done{color:var(--faint);text-decoration:line-through}
+  .tmeta{font-size:13.5px;color:var(--sub);margin-top:2px}
+  .tdue{font-weight:650}
+  .tdue.ov{color:var(--red)} .tdue.td{color:#e37400} .tdue.up{color:var(--sub)} .tdue.nod{color:var(--faint)}
+  .tchev{color:var(--faint);font-size:19px;line-height:1.4}
+  .tempty{padding:22px 0 8px;color:var(--sub);font-size:15px;text-align:center}
+  :focus-visible{outline:2px solid rgba(0,122,255,.55);outline-offset:2px}
+
+  /* ============ DAY VIEW (v3.1) ============ */
+  .day, .mday{cursor:pointer}
+  .dlist{display:flex;flex-direction:column}
+  .drow{display:flex;align-items:center;gap:13px;padding:13px 2px;border-bottom:1px solid var(--hair)}
+  .drow:last-child{border-bottom:0}
+  .ddot{flex:none;width:10px;height:10px;border-radius:50%;background:var(--blue)}
+  .drow.task .ddot, .drow.due .ddot{background:var(--amber)}
+  .drow.ren .ddot{background:var(--green)}
+  .drow.lic .ddot{background:#af52de}
+  .dmain{flex:1;min-width:0}
+  .dtitle{font-size:16.5px;line-height:1.35}
+  .dsub{font-size:13.5px;color:var(--sub);margin-top:1px}
+  .dwhen{flex:none;font-size:13.5px;font-weight:650;color:var(--sub);font-variant-numeric:tabular-nums}
+
+  /* ============ v3.2 — phone table: wrap, never truncate ============ */
+  @media(max-width:640px){
+    th{font-size:9.5px;letter-spacing:.3px;padding:8px 3px;white-space:normal}
+    th:nth-child(1){width:15%} th:nth-child(2){width:17%} th:nth-child(3){width:19%}
+    th:nth-child(4){width:17%} th:nth-child(5){width:8%} th:nth-child(6){width:16%} th:nth-child(7){width:8%}
+    td{font-size:12.5px;padding:10px 3px;white-space:normal;overflow:visible;text-overflow:clip;
+      line-height:1.35;overflow-wrap:anywhere;vertical-align:top}
+    td .who{font-size:13px;white-space:nowrap;overflow-wrap:normal}
+    td:first-child .dim{display:block;font-size:11px;margin-top:1px}
+    .pill{font-size:11px;padding:3px 8px;white-space:nowrap}
+    td.money{white-space:nowrap;overflow-wrap:normal;font-size:12px}
+    td.age{white-space:nowrap;overflow-wrap:normal}
+  }
+
+  /* ============ v3.3 — phone: two-line list rows, no table ============ */
+  .case-list{display:none}
+  @media(max-width:640px){
+    .casescard table{display:none}
+    .case-list{display:block}
+    .crow{padding:13px 4px;border-bottom:1px solid var(--hair);cursor:pointer}
+    .crow:last-child{border-bottom:0}
+    .crow-top{display:flex;justify-content:space-between;align-items:baseline;gap:14px}
+    .crow-top .who{font-size:15.5px;font-weight:700}
+    .cmoney{font-size:15.5px;font-weight:650;font-variant-numeric:tabular-nums;white-space:nowrap}
+    .crow-sub{margin-top:5px;font-size:13.5px;line-height:1.55;color:var(--sub)}
+    .crow-sub .pill{font-size:11px;padding:3px 8px;white-space:nowrap}
+    .crow-sub .age{font-weight:650;color:var(--ink)}
+    .crow-sub .age.hot{color:var(--red)}
+  }
+
+  /* ============ v3.4 — slim month bars, chip guard ============ */
+  .mchip{font-size:10.5px;padding:1.5px 5px;line-height:1.3;border-radius:3.5px;margin:0 1px 2px;border:0}
+  .calcard.monthmode .mchip{font-size:10.5px}
+
+  /* ============ v3.5 — Pending Cases organized by status ============ */
+  .sgroup{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:var(--ink);margin:22px 0 4px}
+  .sgroup:first-child{margin-top:4px}
+  .sgroup .sgmeta{font-size:12.5px;font-weight:600;letter-spacing:0;text-transform:none;color:var(--sub);white-space:nowrap}
+  .sgmeta .sstuck{color:var(--red)}
+  tr.srow-h td{padding:20px 8px 7px;font-size:13px}
+  tr.srow-h:first-child td{padding-top:8px}
+  tr.srow-h .sgname{font-weight:700;text-transform:uppercase;letter-spacing:.6px}
+  tr.srow-h .sgmeta{float:right;font-size:12.5px;font-weight:600;color:var(--sub)}
+
+  /* ============ v3.7 — free case label on the Tasks tab ============ */
+  #qaCase{flex:0 1 210px;min-width:140px}
+
+  /* ============ v3.9 — BookView LLC wordmark ============ */
+  .logo{font-size:27px;letter-spacing:.5px}
+  .logo .llc{color:var(--muted);font-size:.42em;font-weight:600;letter-spacing:1.5px}
+/* ============ v4.0 — import, first run, forms ============ */
+  .import-row{display:flex;align-items:center;gap:12px;margin:12px 0 4px;flex-wrap:wrap}
+  .import-row span{color:var(--mut);font-size:13px}
+  .btn.ghost{background:transparent;border:1px solid var(--line);color:var(--ink)}
+  .import-sheet textarea{width:100%;box-sizing:border-box;border:1px solid #d1d1d6;border-radius:12px;padding:12px;font:13px/1.5 ui-monospace,Menlo,monospace;color:#1d1d1f;background:#fbfbfd}
+  .imp-btns{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}
+  .mapt{width:100%;border-collapse:collapse;font-size:13.5px}
+  .mapt th,.mapt td{text-align:left;padding:7px 8px;border-bottom:1px solid #e5e5ea}
+  .mapt .piirow td{color:#b42318;text-decoration:line-through}
+  .improw{padding:6px 2px;border-bottom:1px solid #f2f2f7;font-size:13.5px}
+  .okbtn{margin-top:8px;background:#0071e3;color:#fff;border:0;border-radius:980px;padding:7px 14px;font-size:13.5px;cursor:pointer}
+  .fr-logo{font-size:26px;font-weight:700;letter-spacing:.5px}
+  .fr-logo span{color:#0071e3}
+  .fr-choices{display:grid;gap:10px;margin-top:16px}
+  .fr-choice{text-align:left;background:#f5f5f7;border:1px solid #e5e5ea;border-radius:14px;padding:14px 16px;cursor:pointer;font:inherit;color:#1d1d1f}
+  .fr-choice b{display:block;font-size:15.5px;margin-bottom:2px}
+  .fr-choice span{color:#6e6e73;font-size:13.5px}
+  .empty-cell{color:#6e6e73;padding:18px 8px;font-size:14px}
+  .lic-form{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+  .lic-form input,.lic-form select{border:1px solid #d1d1d6;border-radius:10px;padding:9px 12px;font:inherit;font-size:14px;background:#fff;color:#1d1d1f}
+  .lic-form input[type=text]{flex:1;min-width:180px}
+  /* ============ v4.1 \u2014 pipeline model: detail grid, plan pill ============ */
+  .dgrid{display:grid;grid-template-columns:118px 1fr;gap:7px 14px;font-size:13.5px;margin:12px 0 6px}
+  .dgrid .dk{color:#6e6e73}
+  .pill.pln{background:#f3e8fd;color:#6d28d9}
+  .btn.import-red{background:#d92d20;border-color:#d92d20;color:#fff;font-weight:650}
+  .btn.import-red:hover{background:#b42318;border-color:#b42318}
+  .btn.import-blue{background:#0071e3;border-color:#0071e3;color:#fff;font-weight:650}
+  .btn.import-blue:hover{background:#0060c9;border-color:#0060c9}
+  .bic{width:15px;height:15px;vertical-align:-2px;margin-right:7px}
+  td{vertical-align:top}
+  .pname{display:block;color:var(--sub);font-size:13px;margin-top:2px}
+  .va-tab{color:var(--blue);font-weight:700}
+  .va-x{display:none;margin-left:auto;border:0;background:var(--fill);color:var(--sub);width:30px;height:30px;border-radius:50%;font-size:17px;cursor:pointer;line-height:1}
+  @media(min-width:901px){
+    .layout{grid-template-columns:1fr}
+    .ai{position:fixed;top:50%;right:26px;width:400px;max-width:calc(100vw - 40px);height:min(760px,calc(100vh - 48px));z-index:60;box-shadow:0 24px 70px rgba(0,0,0,.28);opacity:0;visibility:hidden;transform:translate(24px,-50%);transition:opacity .18s ease,transform .18s ease,visibility .18s}
+    .ai.open{opacity:1;visibility:visible;transform:translate(0,-50%)}
+    .va-x{display:block}
+  }
+  /* ============ Monday-inspired skin ============ */
+  body{font-family:'Figtree',-apple-system,'Segoe UI',Roboto,sans-serif;background:#f6f7fb;color:#323338}
+  .card{border:1px solid #d0d4e4;box-shadow:0 4px 14px rgba(50,51,56,.07);border-radius:16px}
+  .logo span{color:#0073ea}
+  .seg{background:#eceff8}
+  .seg button{color:#323338}
+  .seg button.active{background:#0073ea;color:#fff;box-shadow:0 2px 8px rgba(0,115,234,.35)}
+  .seg button.va-tab{background:linear-gradient(90deg,#a25ddc,#0073ea);color:#fff}
+  .seg button.va-tab.active{background:linear-gradient(90deg,#a25ddc,#0073ea);color:#fff;box-shadow:0 2px 10px rgba(162,93,220,.45)}
+  .kpi{border:1px solid #d0d4e4;box-shadow:0 4px 14px rgba(50,51,56,.07)}
+  .kpi:nth-child(1){border-top:5px solid #0073ea}
+  .kpi:nth-child(2){border-top:5px solid #e2445c}
+  .kpi:nth-child(3){border-top:5px solid #fdab3d}
+  .kpi:nth-child(4){border-top:5px solid #00c875}
+  .kpi .num{color:#323338}
+  .pill{background:#579bfc;color:#fff}
+  .pill.ann{background:#a25ddc;color:#fff}
+  .pill.adv{background:#00c875;color:#fff}
+  .pill.med{background:#ff642e;color:#fff}
+  .pill.mdc{background:#0085a3;color:#fff}
+  .pill.den{background:#ff158a;color:#fff}
+  .pill.pln{background:#225091;color:#fff}
+  th{color:#676879}
+  tbody tr:hover td{background:#f6f7fb}
+  tr.srow-h td{background:#eceff8}
+  .btn{border-radius:10px}
+  .chips-ai:empty{display:none}
+  .ai-input{background:#fff;border:1px solid #d0d4e4;border-radius:26px;padding:6px;box-shadow:0 2px 10px rgba(50,51,56,.06);align-items:center;gap:4px}
+  .ai-input input{background:transparent;border:0;padding:8px 4px 8px 10px}
+  .ai-input .mic-btn{width:38px;height:38px;flex:none;border:0;border-radius:50%;background:transparent;color:#676879;display:flex;align-items:center;justify-content:center;cursor:pointer}
+  .ai-input .mic-btn:hover{background:#f6f7fb}
+  .ai-input .mic-btn.rec{background:#e2445c;color:#fff;animation:micpulse 1.2s ease-in-out infinite}
+  @keyframes micpulse{0%,100%{box-shadow:0 0 0 0 rgba(226,68,92,.45)}50%{box-shadow:0 0 0 7px rgba(226,68,92,0)}}
+  .orb-tile{position:relative;display:inline-flex;align-items:center;justify-content:center;background:transparent;flex:none;border-radius:50%;box-shadow:0 0 8px rgba(96,120,255,.22),0 0 3px rgba(120,200,255,.25)}
+  .orb-tile::before{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,#59c2ff,#6a7cff,#9a6bff,#59c2ff);opacity:.75;-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 2.5px));mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 2.5px));animation:orbSpin 26s linear infinite}
+  .orb-tile canvas{position:relative;z-index:1;width:100%;height:100%;display:block;border-radius:50%}
+  @keyframes orbSpin{to{transform:rotate(360deg)}}
+  .orb-tile.tab{width:24px;height:24px}
+  .orb-tile.lg{width:40px;height:40px}
+  .seg button.va-tab{display:inline-flex;align-items:center;gap:7px}
+  .ai h2 .orb-tile{margin-right:2px}
+  tr.srow-h td{background:#eceff8;background:color-mix(in srgb, var(--gc, #579bfc) 13%, #ffffff)}
+  tr.srow-h .sgname{color:var(--gc, #323338);text-transform:none;letter-spacing:0;font-size:15px;font-weight:600}
+  tbody tr:not(.srow-h):not(.addrow) td:first-child{box-shadow:inset 4px 0 0 var(--gc, transparent)}
+  tbody tr:not(.srow-h):not(.addrow):hover td{background:#f8f9fc}
+  tr.addrow td{color:#676879;font-size:13.5px;padding:9px 12px;cursor:pointer}
+  tr.addrow td:hover{color:#0073ea;background:#f8f9fc}
+  thead th{text-transform:none;letter-spacing:0;font-size:13px;font-weight:500;color:#676879;background:#f6f7fb}
+  .pill{border-radius:4px}
+  .sgroup{color:var(--gc, #323338);border-left:4px solid var(--gc, #d0d4e4);padding-left:9px;text-transform:none;letter-spacing:0;font-size:14px}
+  .card{border-radius:12px}
+  .kpi{box-shadow:0 2px 8px rgba(50,51,56,.05)}
+  .btn{border-radius:8px}
+  .brand{font-weight:700}
+  .va-credits{display:flex;justify-content:space-between;align-items:center;font-size:12.5px;color:#676879;padding-top:8px;min-height:26px}
+  .va-credits.low span{color:#c77400;font-weight:600}
+  .va-credits.out span{color:#e2445c;font-weight:600}
+  .va-credits button{border:1px solid #0073ea;background:#fff;color:#0073ea;font-size:12px;font-weight:600;padding:4px 10px;border-radius:8px;cursor:pointer}
+  .va-credits button:hover{background:#e9f3fd}
+</style>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  /* ============ Stage 2 — auth gate / cloud chrome (v2: split-screen) ============ */
+  #authGate{position:fixed;inset:0;z-index:2000;background:#fff;display:flex;padding:0;overflow:hidden;font-family:'Figtree',system-ui,sans-serif}
+  #authGate .gate-main{flex:0 0 46%;display:flex;align-items:center;justify-content:center;padding:48px 44px;background:#fff;position:relative;z-index:2}
+  #authGate .gate-card{background:transparent;border:none;box-shadow:none;max-width:392px;width:100%;padding:0;text-align:center}
+  #authGate .gate-logo{font-size:31px;font-weight:800;letter-spacing:-.03em;color:#1c1f3d;margin-bottom:30px}
+  #authGate .gate-logo span{color:#0073ea}
+  #authGate p{color:#5a5e75;font-size:15px;line-height:1.6}
+  #authGate .gbtn{display:inline-flex;align-items:center;justify-content:center;gap:10px;background:#fff;border:1px solid #d4d8e6;border-radius:8px;padding:0 18px;height:50px;width:100%;font-size:15.5px;font-weight:600;color:#1c1f3d;cursor:pointer;font-family:inherit;box-shadow:0 1px 3px rgba(28,31,61,.07);transition:all .16s;margin-top:26px}
+  #authGate .gbtn:hover{border-color:#aeb6cc;box-shadow:0 6px 18px rgba(28,31,61,.10);transform:translateY(-1px)}
+  #authGate .gbtn.ghost{width:auto;height:42px;font-weight:600;font-size:14px;padding:0 18px}
+  #gateSignIn p:first-of-type{font-size:15.5px;color:#5a5e75}
+  #gateSignIn p:first-of-type::first-line{font-size:29px;font-weight:500;color:#1c1f3d;letter-spacing:-.4px;line-height:1.25}
+  #gateSignIn .gbtn::before{content:"";width:19px;height:19px;flex:0 0 19px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cpath fill='%23FFC107' d='M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.6-.4-3.9z'/%3E%3Cpath fill='%23FF3D00' d='M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z'/%3E%3Cpath fill='%234CAF50' d='M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z'/%3E%3Cpath fill='%231976D2' d='M43.6 20.1H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C36.9 39.2 44 34 44 24c0-1.3-.1-2.6-.4-3.9z'/%3E%3C/svg%3E") center/contain no-repeat}
+  #gateSignIn p:last-of-type{margin-top:22px;font-size:12.5px;color:#9a9db1}
+  #gateInvite p b, #gateError p b{color:#1c1f3d}
+  /* right visual panel */
+  #authGate .gate-visual{flex:1;position:relative;overflow:hidden;background:linear-gradient(155deg,#e9f2fe 0%,#f1ecfe 52%,#e7f8ef 115%)}
+  #authGate .gv-glow{position:absolute;width:560px;height:560px;border-radius:50%;right:-140px;top:-160px;background:radial-gradient(circle at 35% 35%,rgba(124,92,214,.5),rgba(0,115,234,.28) 55%,rgba(0,115,234,0) 72%);filter:blur(6px)}
+  #authGate .gv-glow.two{width:340px;height:340px;right:auto;left:-110px;top:auto;bottom:-130px;background:radial-gradient(circle at 40% 40%,rgba(0,200,117,.32),rgba(0,200,117,0) 70%)}
+  #authGate .gv-board{position:absolute;left:9%;top:50%;transform:translateY(-50%);width:72%;max-width:520px;background:rgba(255,255,255,.88);border:1px solid rgba(255,255,255,.9);border-radius:20px;box-shadow:0 34px 70px rgba(28,31,61,.16);padding:22px 24px;backdrop-filter:blur(4px)}
+  #authGate .gv-bar{display:flex;gap:6px;margin-bottom:18px}
+  #authGate .gv-bar i{width:10px;height:10px;border-radius:50%;display:block}
+  #authGate .gv-kpis{display:flex;gap:12px;margin-bottom:16px}
+  #authGate .gv-kpi{flex:1;background:#fff;border:1px solid #eceef5;border-radius:12px;padding:12px 14px;box-shadow:0 4px 12px rgba(28,31,61,.05)}
+  #authGate .gv-kpi b{display:block;font-size:21px;font-weight:800;color:#1c1f3d;letter-spacing:-.5px}
+  #authGate .gv-kpi span{font-size:11.5px;color:#8a8ea3;font-weight:600}
+  #authGate .gv-row{height:13px;border-radius:7px;background:#e8eaf3;margin:11px 0}
+  #authGate .gv-row.short{width:58%}
+  #authGate .gv-row.mid{width:76%}
+  #authGate .gv-chip{position:absolute;padding:9px 17px;border-radius:10px;font-weight:700;font-size:14px;color:#fff;box-shadow:0 14px 30px rgba(28,31,61,.20);letter-spacing:.01em}
+  #authGate .gv-chip.done{background:#00c875;right:6%;top:24%;transform:rotate(-4deg)}
+  #authGate .gv-chip.stuck{background:#ff642e;left:4%;bottom:19%;transform:rotate(3deg)}
+  #authGate .gv-chip.fyc{background:#1c1f3d;right:11%;bottom:11%;transform:rotate(-2deg)}
+  #authGate .gv-tag{position:absolute;left:9%;bottom:34px;font-size:14.5px;font-weight:600;color:#4a4e69}
+  #bvSyncPill{position:fixed;left:14px;bottom:14px;z-index:1500;background:#1c1f3d;color:#dfe4ff;font-size:12px;padding:6px 12px;border-radius:999px;opacity:.94;box-shadow:0 8px 20px rgba(28,31,61,.22)}
+  #bvSyncPill.err{background:#8c2233;color:#ffe1e6}
+  #bvSignOut{position:fixed;right:14px;bottom:14px;z-index:1500;background:#fff;border:1px solid #d4d8e6;color:#3c4060;font-size:12.5px;font-weight:600;padding:7px 13px;border-radius:999px;cursor:pointer;box-shadow:0 4px 12px rgba(28,31,61,.08)}
+  #bvSignOut:hover{border-color:#0073ea;color:#0073ea}
+  @media(max-width:900px){
+    #authGate .gate-visual{display:none}
+    #authGate .gate-main{flex:1;padding:36px 24px}
+  }
+</style>
+</head>
+<body>
+<!-- Stage 2 — auth gate (Google sign-in, invite-only). Driven by bookview-cloud.js. -->
+<div id="authGate" style="display:none">
+  <div class="gate-main">
+    <div class="gate-card">
+    <div id="gateLoading">
+      <div class="gate-logo">Book<span>View</span></div>
+      <p>Loading your board…</p>
+    </div>
+    <div id="gateSignIn" style="display:none">
+      <div class="gate-logo">Book<span>View</span></div>
+      <p>Your whole book. One screen.<br>Sign in with the Google account your invitation was sent to.</p>
+      <button class="gbtn" onclick="bvSignIn()">Continue with Google</button>
+      <p style="font-size:12.5px">BookView never stores client identifiers — cases are labels only.</p>
+    </div>
+    <div id="gateInvite" style="display:none">
+      <div class="gate-logo">Book<span>View</span></div>
+      <p><b>BookView is invite-only.</b><br>This Google account isn't on the invitation list, so there's no board for it yet. If you were invited under a different email, sign out and use that one — otherwise, join the founding list at bookview.llc.</p>
+      <button class="gbtn ghost" onclick="bvSignOut()">Sign out</button>
+    </div>
+    <div id="gateError" style="display:none">
+      <div class="gate-logo">Book<span>View</span></div>
+      <p>Something went wrong loading your board. Refresh to try again — your data is saved in the cloud, not in this tab.</p>
+      <button class="gbtn ghost" onclick="location.reload()">Refresh</button>
+    </div>
+  </div>
+  <div class="gate-visual" aria-hidden="true">
+    <div class="gv-glow"></div>
+    <div class="gv-glow two"></div>
+    <div class="gv-board">
+      <div class="gv-bar"><i style="background:#ff5f57"></i><i style="background:#febc2e"></i><i style="background:#28c840"></i></div>
+      <div class="gv-kpis">
+        <div class="gv-kpi"><b>14</b><span>Cases</span></div>
+        <div class="gv-kpi"><b>$19,850</b><span>Pending</span></div>
+        <div class="gv-kpi"><b>$8,735</b><span>Produced</span></div>
+      </div>
+      <div class="gv-row"></div>
+      <div class="gv-row mid"></div>
+      <div class="gv-row short"></div>
+      <div class="gv-row mid"></div>
+    </div>
+    <div class="gv-chip done">&#10003; Delivered</div>
+    <div class="gv-chip stuck">Stuck &middot; 9 days</div>
+    <div class="gv-chip fyc">$4,250 FYC</div>
+    <div class="gv-tag">Your whole book. One screen.</div>
+  </div>
+</div>
+
+<div class="wrap">
+  <header>
+    <div class="logo">Book<span>View</span></div>
+    <div class="tagline">Your whole book. One screen.</div>
+    
+  </header>
+
+  <div class="seg">
+    <div class="seg-inner">
+      <button id="tab-dash" class="active" onclick="showTab('dash')">Dashboard</button>
+      <button id="tab-tasks" onclick="showTab('tasks')">Tasks</button>
+      <button id="tab-va" class="va-tab" onclick="openVA()"><span class="orb-tile tab"><canvas class="va-orb" width="44" height="44"></canvas></span>VA</button>
+      <button id="tab-lic" onclick="showTab('lic')">Licenses</button>
+      <button id="tab-cal" onclick="showTab('cal')">Calendar</button>
+    </div>
+  </div>
+
+  <div class="layout">
+    <main>
+      <!-- DASHBOARD -->
+      <section id="view-dash">
+        <div class="kpis" id="kpis"></div>
+        <div class="card casescard">
+          <h2>Pipeline</h2>
+          <div class="filters" id="filters"></div>
+          <div class="import-row"><button class="btn import-red" onclick="openImport()"><svg class="bic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V5"/><path d="M6 11l6-6 6 6"/><path d="M4 20h16"/></svg>Import a CSV</button><button class="btn import-blue" onclick="downloadTemplate()"><svg class="bic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v11"/><path d="M6 10l6 6 6-6"/><path d="M4 20h16"/></svg>Download a Template</button><span>Load your existing book — identifiers are stripped on your device, never saved.</span></div>
+          <table>
+            <thead><tr><th>Case</th><th>Product</th><th>Stage</th><th>Age</th><th>FYC</th><th></th></tr></thead>
+            <tbody id="caseRows"></tbody>
+          </table>
+          <div class="case-list" id="caseList"></div>
+        </div>
+        <div class="card">
+          <h2>Production</h2>
+          <p class="card-sub">Deposited + delivered business, by quarter — your share of FYC.</p>
+          <div id="production"></div>
+        </div>
+        <div class="card">
+          <h2>Renewals — next 30 days</h2>
+          <p class="card-sub">Policies coming due, before they lapse.</p>
+          <div id="renewals"></div>
+        </div>
+      </section>
+
+      <!-- TASKS -->
+      <section id="view-tasks" style="display:none">
+        <div class="card">
+          <h2>Tasks</h2>
+          <p class="card-sub">Every task across every case — the same stacks, in one list. Check one off here and it closes on the case, too. Adding a task for a case that isn’t on your board yet? Type its label (like Brian J. K. 23) — the case is created for you.</p>
+          <div class="qa">
+            <input id="qaText" type="text" placeholder="New task…" onkeydown="if(event.key==='Enter')quickAddTask()">
+            <input id="qaCase" type="text" list="qaCases" placeholder="Case label — pick, or type a new one (e.g. Brian J. K. 23)" aria-label="Case for the new task" onkeydown="if(event.key==='Enter')quickAddTask()">
+            <datalist id="qaCases"></datalist>
+            <button class="btn" onclick="quickAddTask()">Add</button>
+          </div>
+          <div id="taskList"></div>
+        </div>
+      </section>
+
+      <!-- LICENSES -->
+      <section id="view-lic" style="display:none">
+        <div class="card">
+          <h2>Licenses &amp; appointments</h2>
+          <p class="card-sub">Know before you submit. Status and dates only — no license numbers stored.</p>
+          <div id="licenses"></div>
+          <div class="lic-form">
+            <input id="lfState" type="text" placeholder="Add a license — state (e.g. Florida)">
+            <input id="lfExp" type="date" aria-label="Renewal date">
+            <select id="lfCE" aria-label="CE status"><option>CE complete</option><option>CE in progress</option><option>CE outstanding</option></select>
+            <button class="btn" onclick="addLicenseForm()">Add</button>
+          </div>
+          <p class="dim" style="margin-top:8px">Or just tell VA: “Add my Florida license, expires Jun 2028.”</p>
+        </div>
+      </section>
+
+      <!-- CALENDAR -->
+      <section id="view-cal" style="display:none">
+        <div class="card calcard">
+          <div class="cal-tools">
+            <h2 id="calTitle">Calendar</h2>
+            <div class="cal-nav">
+              <button class="navbtn" onclick="shiftCal(-1)" aria-label="Previous">‹</button>
+              <button class="navbtn" onclick="shiftCal(1)" aria-label="Next">›</button>
+              <span class="mini-seg"><button id="cm-day" onclick="goDay(isoOf(new Date()))">Day</button><button id="cm-week" class="active" onclick="setCalMode('week')">Week</button><button id="cm-month" onclick="setCalMode('month')">Month</button></span>
+            </div>
+          </div>
+          <p class="card-sub">Appointments, deadlines, renewals and expiries — the time view of your whole book. Tap any day in Week or Month to see it up close.</p>
+          <div id="calendar"></div>
+        </div>
+      </section>
+    </main>
+
+    <!-- AI ASSISTANT -->
+    <aside class="card ai" id="vaPanel">
+      <h2><span class="orb-tile lg"><canvas class="va-orb" width="76" height="76"></canvas></span>VA<button class="va-x" onclick="closeVA()" aria-label="Close VA">×</button></h2>
+      <p class="card-sub">Your Virtual Assistant. Talk instead of typing into forms — drafts are shown before anything is saved.</p>
+      <div class="va-credits" id="vaCredits"></div>
+      <div class="chat" id="chat"></div>
+      <div class="chips-ai" id="chips"></div>
+      <div class="ai-input">
+        <input id="aiText" type="text" placeholder="Message VA" autocomplete="off">
+        <button class="mic-btn" id="micBtn" onclick="toggleMic()" aria-label="Voice input"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2.5" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/></svg></button>
+        <button onclick="sendAI()" aria-label="Send">↑</button>
+      </div>
+    </aside>
+  </div>
+
+  <div class="reset" onclick="resetDemo()">Reset demo data</div>
+  <footer>BookView LLC prototype v4.1 — a dashboard, not a CRM. Built for validation conversations.</footer>
+</div>
+
+<!-- MOBILE TAB BAR (app format) -->
+<nav class="tabbar">
+  <button data-mv="dash" class="active" onclick="showMobile('dash')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg>
+    Dashboard</button>
+  <button data-mv="tasks" onclick="showMobile('tasks')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 6.2 5.2 7.9 8.6 4.6M3.5 12.2l1.7 1.7 3.4-3.3M3.5 18.2l1.7 1.7 3.4-3.3M12 6h9M12 12h9M12 18h9"/></svg>
+    Tasks</button>
+  <button data-mv="ai" onclick="showMobile('ai')">
+    <span class="orb-tile tab"><canvas class="va-orb" width="44" height="44"></canvas></span>
+    VA</button>
+  <button data-mv="lic" onclick="showMobile('lic')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="8.5" cy="11" r="2"/><path d="M6 16.5c.6-1.4 1.4-2 2.5-2s1.9.6 2.5 2M14.5 9.5h4M14.5 13h4"/></svg>
+    Licenses</button>
+  <button data-mv="cal" onclick="showMobile('cal')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
+    Calendar</button>
+</nav>
+
+<!-- IMPORT SHEET (v4.0) -->
+<div class="sheet-back" id="importBack" onclick="if(event.target===this)closeImport()">
+  <div class="sheet import-sheet">
+    <h3>Import your book</h3>
+    <p class="dim">Export a case list from any carrier or your CRM and paste it here. BookView maps the status columns it recognizes. Columns that look like client identifiers — names, SSNs, policy numbers, free-text notes — are converted or stripped <b>on your device</b> and never saved. Names become first-name-and-initials labels.</p>
+    <div id="importStep1">
+      <textarea id="csvText" rows="8" placeholder="Paste CSV here — header row first (Carrier, Product, Stage, Commission…)"></textarea>
+      <div class="imp-btns">
+        <button class="btn" onclick="previewImport()">Preview import</button>
+        <button class="btn ghost" onclick="document.getElementById('csvFile').click()">Choose a file…</button>
+        <button class="btn ghost" onclick="sampleCSV()">Try a sample CSV</button>
+        <input type="file" id="csvFile" accept=".csv,text/csv,text/plain" style="display:none" onchange="fileCSV(event)">
+      </div>
+    </div>
+    <div id="importStep2" style="display:none">
+      <div id="importPreview"></div>
+      <div class="imp-btns">
+        <button class="btn" id="importGo" onclick="doImport()">Import</button>
+        <button class="btn ghost" onclick="backImport()">Back</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- FIRST RUN (v4.0) -->
+<div class="sheet-back" id="firstrunBack">
+  <div class="sheet fr-sheet">
+    <div class="fr-logo">Book<span>View</span></div>
+    <h3>Your whole book. One screen.</h3>
+    <p class="dim">BookView is a dashboard, not a CRM — one view across every carrier and line, and it never stores client identifiers. Cases are labels only: a first name, initials, and a number. How do you want to start?</p>
+    <div class="fr-choices">
+      <button class="fr-choice" onclick="frChoose('explore')"><b>Explore the demo book</b><span>Look around a sample book of 14 cases first.</span></button>
+      <button class="fr-choice" onclick="frChoose('import')"><b>Import my book</b><span>Bring a carrier CSV — identifiers are stripped on your device.</span></button>
+      <button class="fr-choice" onclick="frChoose('empty')"><b>Start empty</b><span>A clean board — add cases by talking to VA.</span></button>
+    </div>
+  </div>
+</div>
+
+<!-- CASE SHEET -->
+<div class="sheet-back" id="sheetBack" onclick="if(event.target===this)closeSheet()">
+  <div class="sheet" id="sheet"></div>
+</div>
+
+<script>
+/* ============ SAMPLE DATA (case labels only — no client PII, by design) ============ */
+const DAY = 86400000;
+function inDays(n){ const d = new Date(Date.now() + n*DAY); return d.toISOString().slice(0,10); }
+
+const SEED = {
+  cases: [
+    {id:1, who:"John M. S. 4", type:"Life", company:"New York Life", product:"Term 20", status:"Underwriting", detail:"APS pending", age:23, fyc:2450, credits:2450, size:40000, share:0.5, splits:[{code:"197328", pct:50}], exam:inDays(2), docs:true, funding:"New money", waitingOn:"Carrier", stuck:true, tasks:[
+      {t:"Schedule paramed exam", done:false, due:inDays(1)}, {t:"Order APS from clinic", done:true}, {t:"Confirm beneficiary split", done:true}]},
+    {id:2, who:"Raj K. P. 6", type:"Annuity", company:"Allianz", product:"MYGA 5", status:"Awaiting Funds", detail:"Suitability review", age:16, fyc:3900, credits:0, size:250000, share:1, splits:[], docs:true, funding:"Rollover", waitingOn:"Carrier", stuck:true, tasks:[]},
+    {id:3, who:"Maria A. K. 15", type:"Life", company:"MassMutual", product:"Whole Life", status:"Delivery Pending", detail:"Issued \u2014 awaiting delivery", age:4, fyc:1150, credits:1150, size:15000, share:1, splits:[], docs:true, funding:"New money", waitingOn:"Client", stuck:false, tasks:[
+      {t:"Deliver policy & collect receipt", done:false, due:inDays(0)}]},
+    {id:4, who:"David L. T. 12", type:"Medicare", company:"UnitedHealthcare", product:"MA Plan", status:"Submitted", detail:"Enrollment submitted", age:6, fyc:310, credits:310, size:0, share:1, splits:[], docs:true, funding:"", waitingOn:"Carrier", stuck:false, tasks:[
+      {t:"Verify PCP in network", done:true}, {t:"Send scope-of-appointment copy", done:false, due:inDays(2)}]},
+    {id:5, who:"Alicia S. R. 9", type:"Advisory", company:"BlackRock", product:"Managed portfolio", status:"Awaiting Funds", detail:"Onboarding", age:9, fyc:1800, credits:0, size:190000, share:1, splits:[], docs:false, funding:"Transfer", waitingOn:"Client", recurring:true, stuck:false, tasks:[
+      {t:"Collect signed advisory agreement", done:false, due:inDays(1)}, {t:"Link bank for contributions", done:false}]},
+    {id:6, who:"Sarah R. N. 8", type:"Life", company:"Allianz", product:"IUL", status:"Underwriting", detail:"Medical records requested", age:12, fyc:2980, credits:2980, size:60000, share:0.5, splits:[{code:"197328", pct:50}], exam:inDays(-2), docs:true, funding:"New money", waitingOn:"Carrier", stuck:true, tasks:[
+      {t:"Request medical records release", done:false, due:inDays(-1)}, {t:"Call underwriter re: rating class", done:false}]},
+    {id:7, who:"Karen J. L. 16", type:"Annuity", company:"North American", product:"FIA", status:"Awaiting Funds", detail:"Funded \u2014 pending issue", age:3, fyc:4250, credits:4250, size:212000, share:0.4, splits:[{code:"138338", pct:60}], docs:true, funding:"Rollover", waitingOn:"Carrier", stuck:false, tasks:[
+      {t:"Confirm beneficiary designations", done:true}]},
+    {id:8, who:"Brenda A. H. 11", type:"Medicare", company:"Humana", product:"Med Supp", status:"Underwriting", detail:"Health questions", age:8, fyc:275, credits:275, size:0, share:1, splits:[], docs:true, funding:"", waitingOn:"Client", stuck:false, tasks:[
+      {t:"Upload ID card copy", done:true}, {t:"Answer health-question follow-up", done:false, due:inDays(3)}]},
+    {id:9, who:"Peter M. G. 18", type:"Life", company:"Transamerica", product:"Term 30", status:"Pending", detail:"Application taken", age:1, fyc:1720, credits:1720, size:30000, share:1, splits:[], exam:inDays(5), docs:false, funding:"New money", waitingOn:"Client", stuck:false, tasks:[
+      {t:"Complete Part 2 health questions", done:false, due:inDays(0)}]},
+    {id:10, who:"Laura J. M. 7", type:"Advisory", company:"Fidelity", product:"401(k) rollover", status:"Awaiting Funds", detail:"Transfer in progress", age:14, fyc:2300, credits:0, size:210000, share:0.5, splits:[{code:"138338", pct:50}], docs:true, funding:"Rollover", waitingOn:"Carrier", recurring:true, stuck:true, tasks:[]},
+    {id:11, who:"Thomas A. W. 14", type:"Life", company:"Protective", product:"GUL", status:"Pending", detail:"Illustration approved", age:5, fyc:1940, credits:1940, size:136000, share:1, splits:[], docs:true, funding:"New money", waitingOn:"Client", stuck:false, tasks:[
+      {t:"Send illustration for signature", done:false, due:inDays(2)}]},
+    {id:12, who:"Naveen M. D. 3", type:"Annuity", company:"Athene", product:"MYGA 3", status:"Delivered", detail:"Issued & delivered", age:30, fyc:2650, credits:2650, size:100000, share:1, splits:[], docs:true, postDocs:true, funding:"Rollover", waitingOn:"", stuck:false, tasks:[
+      {t:"Schedule welcome call", done:false, due:inDays(4)}]},
+    {id:15, who:"Kavita R. D. 13", type:"Medical", company:"Anthem", product:"Silver PPO", status:"Submitted", detail:"Enrollment submitted", age:6, fyc:340, credits:340, size:0, share:1, splits:[], docs:false, funding:"", waitingOn:"Carrier", stuck:false, tasks:[
+      {t:"Upload income verification docs", done:false, due:inDays(2)}]},
+    {id:16, who:"Priya S. N. 2", type:"Dental", company:"Delta Dental", product:"PPO Premier", status:"Delivered", detail:"Issued & delivered", age:41, fyc:85, credits:85, size:1200, share:1, splits:[], docs:true, postDocs:false, funding:"", waitingOn:"", stuck:false, tasks:[
+      {t:"Send ID card and welcome packet", done:false, due:inDays(3)}]},
+    {id:17, who:"Paul R. S. 17", type:"Advisory", company:"Schwab", product:"Investment account", status:"Prospect", detail:"Discovery call done", age:2, fyc:0, credits:0, size:250000, share:0.5, splits:[{code:"076284", pct:50}], docs:false, funding:"", waitingOn:"Me", stuck:false, tasks:[
+      {t:"Send follow-up with account options", done:false, due:inDays(1)}]},
+    {id:18, who:"Daniel V. M. 5", type:"Advisory", company:"Vanguard", product:"Trust account", status:"Deposited", detail:"Funded", age:18, fyc:6000, credits:12000, size:600000, share:1, splits:[], docs:true, postDocs:true, funding:"Transfer", waitingOn:"", stuck:false, tasks:[]},
+    {id:19, who:"Henry T. S. 1", type:"Life", company:"Northwestern Mutual", product:"Whole Life", status:"Declined", detail:"Freelook \u2014 not taken", age:47, fyc:0, credits:0, size:150000, share:0.5, splits:[{code:"197328", pct:50}], docs:true, funding:"", waitingOn:"", stuck:false, tasks:[]},
+    {id:20, who:"Kevin M. N. 10", type:"Annuity", company:"New York Life", product:"IndexFlex VA", status:"Submitted", detail:"App submitted to carrier", age:9, fyc:3000, credits:3000, size:220000, share:0.95, splits:[{code:"197328", pct:5}], docs:false, funding:"Rollover", waitingOn:"Carrier", stuck:false, tasks:[
+      {t:"Confirm funds release from prior carrier", done:false, due:inDays(3)}]}
+  ],
+  renewals: [
+    {who:"George A. H. 19", line:"Life", carrier:"Foresters", date:inDays(6), premium:1840},
+    {who:"Carlos D. B. 20", line:"Medicare", carrier:"Humana", date:inDays(13), premium:612},
+    {who:"William E. J. 21", line:"Annuity", carrier:"Athene", date:inDays(21), premium:5200},
+    {who:"Elena M. F. 22", line:"Life", carrier:"Protective", date:inDays(27), premium:1295}
+  ],
+  licenses: [
+    {state:"California", expires:"2027-02-28", ce:"CE complete", appts:{"North American":1,"Foresters":1,"Mutual of Omaha":1,"Allianz":1,"Transamerica":1,"Protective":1}},
+    {state:"Arizona", expires:"2026-12-31", ce:"CE outstanding — 12 hrs remaining", appts:{"North American":1,"Allianz":1,"Athene":1,"Foresters":0}},
+    {state:"Texas", expires:"2027-03-31", ce:"CE in progress", appts:{"Allianz":1,"Athene":1,"Foresters":1,"Humana":1}},
+    {state:"Arkansas", expires:"2027-01-31", ce:"CE complete", appts:{"UnitedHealthcare":1,"Humana":1,"Mutual of Omaha":1}},
+    {state:"Nevada", expires:"2027-06-30", ce:"CE complete", appts:{"Mutual of Omaha":1,"National Life":1,"North American":0}}
+  ],
+  events: [
+    {off:0, time:"10:00", kind:"", title:"Follow-up call — underwriting (Sarah R. N. 8)"},
+    {off:0, time:"2:00 PM", kind:"", title:"Policy delivery — Maria A. K. 15"},
+    {off:1, time:"9:30 AM", kind:"task", title:"Paramed exam — John M. S. 4"},
+    {off:1, time:"1:00 PM", kind:"", title:"Advisory agreement review — Alicia S. R. 9"},
+    {off:2, time:"11:00 AM", kind:"", title:"Carrier rep meeting — Allianz"},
+    {off:2, time:"", kind:"ren", title:"Renewal due — George A. H. 19 (Foresters)"},
+    {off:3, time:"10:00 AM", kind:"", title:"Illustration review call — Thomas A. W. 14"},
+    {off:3, time:"", kind:"task", title:"Due: scope-of-appointment copy — David L. T. 12"},
+    {off:4, time:"", kind:"lic", title:"Arizona license renews in ~5 weeks"},
+    {off:4, time:"3:00 PM", kind:"", title:"Welcome call — Naveen M. D. 3"},
+    {off:5, time:"9:00 AM", kind:"due", title:"CE block — Texas, 2 hrs"}
+  ]
+};
+
+/* ============ STATE ============ */
+let S;
+try {
+  const saved = localStorage.getItem("bookviewV8");
+  S = saved ? JSON.parse(saved) : structuredClone(SEED);
+} catch(e){ S = structuredClone(SEED); }
+/* Nov 24, 2026: included VA tasks rose from 300 to 1,000 — lift any balance still sitting at the old seed value. */
+if (S.vaCredits === 300){ S.vaCredits = 1000; save(); }
+function save(){ try{ localStorage.setItem("bookviewV8", JSON.stringify(S)); }catch(e){} }
+function resetDemo(){ try{ localStorage.removeItem("bookviewV8"); }catch(e){} location.reload(); }
+
+const money = n => "$" + n.toLocaleString();
+const openTasks = c => c.tasks.filter(t => !t.done);
+function fmtDate(iso){ const d = new Date(iso + "T12:00:00"); return d.toLocaleDateString("en-US",{month:"short", day:"numeric", year:"numeric"}); }
+function daysUntil(iso){ const p = iso.split("-").map(Number); const a = new Date(p[0], p[1] - 1, p[2]); const n = new Date(); const b = new Date(n.getFullYear(), n.getMonth(), n.getDate()); return Math.round((a - b) / DAY); }
+
+/* ============ TABS ============ */
+function showTab(name){
+  ["dash","tasks","lic","cal"].forEach(t => {
+    document.getElementById("view-" + t).style.display = t === name ? "" : "none";
+    document.getElementById("tab-" + t).classList.toggle("active", t === name);
+  });
+  setTimeout(() => { if (typeof fitMonth === "function") fitMonth(); }, 0);
+}
+
+/* ============ DASHBOARD ============ */
+let filter = "All";
+function renderKPIs(){
+  const inflight = S.cases.filter(c => INFLIGHT.includes(statusOf(c)));
+  const stuck = S.cases.filter(c => c.stuck && INFLIGHT.includes(statusOf(c)));
+  const pending = inflight.reduce((a,c) => a + myFyc(c), 0);
+  const stuckMoney = stuck.reduce((a,c) => a + myFyc(c), 0);
+  const q = quarterOf({age: 0});
+  const produced = S.cases.filter(c => DONE.includes(statusOf(c)) && quarterOf(c) === q).reduce((a,c) => a + myFyc(c), 0);
+  document.getElementById("kpis").innerHTML =
+    kpi(inflight.length, "Cases") +
+    kpi(stuck.length, "Stuck", "bad") +
+    kpi(money(pending), "Pending") +
+    kpi(money(produced), "Produced");
+  function kpi(n, l, cls){ return '<div class="kpi ' + (cls||"") + '"><div class="num">' + n + '</div><div class="lbl">' + l + '</div></div>'; }
+  renderProduction();
+}
+const STATUSES = ["Prospect", "Submitted", "Pending", "Underwriting", "Awaiting Funds", "Deposited", "Delivery Pending", "Delivered", "Declined"];
+const STATUS_COLORS = {"Prospect": "#579bfc", "Submitted": "#a25ddc", "Pending": "#fdab3d", "Underwriting": "#0085a3", "Awaiting Funds": "#ff642e", "Deposited": "#00c875", "Delivery Pending": "#9cd326", "Delivered": "#037f4c", "Declined": "#e2445c"};
+const INFLIGHT = ["Prospect", "Submitted", "Pending", "Underwriting", "Awaiting Funds", "Delivery Pending"];
+const DONE = ["Deposited", "Delivered"];
+function statusOf(c){ return c.status || "Pending"; }
+const myFyc = c => Math.round((c.fyc || 0) * (c.share == null ? 1 : c.share));
+function appDateOf(c){ const d = new Date(); d.setDate(d.getDate() - (c.age || 0)); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
+function quarterOf(c){ const d = new Date(); d.setDate(d.getDate() - (c.age || 0)); return "Q" + (Math.floor(d.getMonth() / 3) + 1) + " " + d.getFullYear(); }
+function qKey(c){ const d = new Date(); d.setDate(d.getDate() - (c.age || 0)); return d.getFullYear() * 10 + Math.floor(d.getMonth() / 3) + 1; }
+function familyOf(p){
+  p = (p || "").toLowerCase();
+  if (/dental/.test(p)) return "Dental";
+  if (/medicare|med supp/.test(p)) return "Medicare";
+  if (/annuit|myga|fia/.test(p)) return "Annuity";
+  if (/advisor|managed|401/.test(p)) return "Advisory";
+  if (/securit/.test(p)) return "Securities";
+  if (/life|svul|gul/.test(p)) return "Life";
+  if (/health|aca|medical/.test(p)) return "Medical";
+  if (/plan/.test(p)) return "Plan";
+  if (/disab/.test(p)) return "Disability";
+  return "Other";
+}
+function caseVisible(c){
+  if (filter === "All") return true;
+  if (filter === "Stuck only") return c.stuck;
+  if (filter === "Completed") return DONE.includes(statusOf(c));
+  return statusOf(c) === filter;
+}
+function statusSums(rows){
+  const one = rows.filter(c => !c.recurring).reduce((a,c) => a + myFyc(c), 0);
+  const rec = rows.filter(c => c.recurring).reduce((a,c) => a + myFyc(c), 0);
+  const st = rows.filter(c => c.stuck).length;
+  return (one ? money(one) + " FYC" : "") + (rec ? (one ? " + " : "") + money(rec) + "/yr" : "") + (st ? ' \u00B7 <span class="sstuck">' + st + " stuck</span>" : "");
+}
+function renderFilters(){
+  const lines = ["All"].concat(INFLIGHT, ["Completed", "Declined", "Stuck only"]);
+  document.getElementById("filters").innerHTML = lines.map(l =>
+    '<button class="' + (filter===l ? "active" : "") + '" onclick="setFilter(\'' + l + '\')">' + l + '</button>').join("");
+}
+function setFilter(l){ filter = l; renderFilters(); renderCases(); }
+function linePill(line){
+  const cls = line==="Annuity" ? "ann" : line==="Advisory" ? "adv" : line==="Securities" ? "adv" : line==="Medicare" ? "med" : line==="Medical" ? "mdc" : line==="Dental" ? "den" : line==="Plan" ? "pln" : line==="Disability" ? "mdc" : "";
+  return '<span class="pill ' + cls + '">' + line + '</span>';
+}
+function renderCases(){
+  if (!S.cases.length) {
+    document.getElementById("caseRows").innerHTML = '<tr><td colspan="6" class="empty-cell">No cases yet. Import your book from a CSV, or tell VA to add a case \u2014 the board fills in from there.</td></tr>';
+    document.getElementById("caseList").innerHTML = '<div class="empty-cell">No cases yet. Import your book from a CSV, or tell VA to add a case.</div>';
+    return;
+  }
+  const groups = STATUSES
+    .map(s => ({s, rows: S.cases.filter(c => statusOf(c) === s && caseVisible(c)).slice().sort((a,b) => b.age - a.age)}))
+    .filter(g => g.rows.length || filter === g.s);
+  const total = groups.reduce((a,g) => a + g.rows.length, 0);
+  const flagOf = c => {
+    const ot = openTasks(c).length;
+    if (c.stuck && ot === 0) return '<span class="flag court">\u25CF<span class="ftxt"> carrier\u2019s court</span></span>';
+    if (c.stuck) return '<span class="flag">\u25CF<span class="ftxt"> stuck</span></span>';
+    if (ot) return '<span class="dim">' + ot + " open task" + (ot>1?"s":"") + '</span>';
+    return "";
+  };
+  const tableRow = c => {
+    return '<tr style="--gc:' + (STATUS_COLORS[statusOf(c)] || '#579bfc') + '" onclick="openCase(' + c.id + ')">' +
+      '<td><span class="who">' + c.who + '</span>' + (c.product ? '<span class="pname">' + c.product + '</span>' : '') + '</td>' +
+      '<td data-label="Product">' + linePill(c.type) + (c.company ? '<span class="pname">' + c.company + '</span>' : '') + '</td>' +
+      '<td data-label="Stage" class="stagec">' + (c.detail || c.status) + '</td>' +
+      '<td data-label="Age" class="age ' + (c.age>7 && INFLIGHT.includes(c.status) ? "hot" : "") + '">' + c.age + 'd</td>' +
+      '<td data-label="FYC" class="money">' + money(myFyc(c)) + (c.share != null && c.share < 1 && c.fyc ? ' <span class="dim">of ' + money(c.fyc) + '</span>' : '') + (c.recurring ? '<span class="dim">/yr</span>' : '') + '</td>' +
+      '<td>' + flagOf(c) + '</td></tr>';
+  };
+  const listRow = c => {
+    const ot = openTasks(c).length;
+    let flag = "";
+    if (c.stuck && ot === 0) flag = ' \u00B7 <span class="flag court">\u25CF carrier\u2019s court</span>';
+    else if (c.stuck) flag = ' \u00B7 <span class="flag">\u25CF stuck</span>';
+    else if (ot) flag = ' \u00B7 <span class="dim">' + ot + " open task" + (ot > 1 ? "s" : "") + '</span>';
+    return '<div class="crow" onclick="openCase(' + c.id + ')">' +
+      '<div class="crow-top"><span class="who">' + c.who + '</span>' +
+      '<span class="cmoney">' + money(myFyc(c)) + (c.recurring ? '<span class="dim">/yr</span>' : '') + '</span></div>' +
+      '<div class="crow-sub">' + linePill(c.type) + ' <span class="dim">' + (c.company ? c.company + ' \u00B7 ' : '') + (c.product ? c.product + ' \u00B7 ' : '') + (c.detail || c.status) + ' \u00B7 </span>' +
+      '<span class="age' + (c.age > 7 && INFLIGHT.includes(c.status) ? " hot" : "") + '">' + c.age + 'd</span>' + flag + '</div></div>';
+  };
+  document.getElementById("caseRows").innerHTML = total ? groups.map(g =>
+    '<tr class="srow-h" style="--gc:' + (STATUS_COLORS[g.s] || '#579bfc') + '"><td colspan="6"><span class="sgname">' + g.s + ' \u00B7 ' + g.rows.length + '</span><span class="sgmeta">' + statusSums(g.rows) + '</span></td></tr>' +
+    (g.rows.length ? g.rows.map(tableRow).join("") + '<tr class="addrow"><td colspan="6" onclick="openVA()">+ Add case</td></tr>' : '<tr><td colspan="6" class="dim" style="padding:10px 8px 16px">No cases in this status.</td></tr>')
+  ).join("") : '<tr><td colspan="6" class="dim" style="padding:18px 8px">Nothing here under this filter.</td></tr>';
+  document.getElementById("caseList").innerHTML = total ? groups.map(g =>
+    '<div class="sgroup" style="--gc:' + (STATUS_COLORS[g.s] || '#579bfc') + '"><span>' + g.s + ' \u00B7 ' + g.rows.length + '</span><span class="sgmeta">' + statusSums(g.rows) + '</span></div>' +
+    (g.rows.length ? g.rows.map(listRow).join("") : '<div class="dim" style="padding:8px 4px 14px">No cases in this status.</div>')
+  ).join("") : '<div class="dim" style="padding:18px 4px">Nothing here under this filter.</div>';
+}
+function renderProduction(){
+  const el = document.getElementById("production"); if (!el) return;
+  const done = S.cases.filter(c => DONE.includes(statusOf(c)));
+  if (!done.length) { el.innerHTML = '<div class="dim" style="padding:6px 2px">Nothing deposited or delivered yet.</div>'; return; }
+  const byQ = {};
+  done.forEach(c => { const q = quarterOf(c); byQ[q] = byQ[q] || {n:0, mine:0, size:0, key:qKey(c), open:0}; byQ[q].n++; byQ[q].mine += myFyc(c); byQ[q].size += (c.size || 0); if (!c.postDocs) byQ[q].open++; });
+  const qs = Object.keys(byQ).sort((a,b) => byQ[b].key - byQ[a].key);
+  el.innerHTML = qs.map(q => '<div class="renew-row"><span><span class="who">' + q + '</span> <span class="dim">' + byQ[q].n + ' case' + (byQ[q].n > 1 ? "s" : "") + ' \u00B7 ' + money(byQ[q].size) + ' in case size' + (byQ[q].open ? ' \u00B7 ' + byQ[q].open + ' awaiting post-delivery filing' : '') + '</span></span><span class="dim">' + money(byQ[q].mine) + ' FYC</span></div>').join("");
+}
+function renderRenewals(){
+  document.getElementById("renewals").innerHTML = S.renewals.length ? S.renewals.map(r =>
+    '<div class="renew-row"><span><span class="who">' + r.who + '</span> <span class="dim">' + r.line + ' · ' + r.carrier + '</span></span>' +
+    '<span class="dim">' + fmtDate(r.date) + ' · ' + money(r.premium) + '/yr</span></div>').join("") : '<div class="dim" style="padding:6px 2px">No renewals in the next 30 days.</div>';
+}
+
+/* ============ CASE SHEET + TASK STACK ============ */
+let sheetCase = null;
+function openCase(id){
+  sheetCase = S.cases.find(c => c.id === id);
+  renderSheet();
+  document.getElementById("sheetBack").classList.add("open");
+}
+function closeSheet(){ document.getElementById("sheetBack").classList.remove("open"); sheetCase = null; }
+function dueLabel(t){
+  if (!t.due) return "";
+  const d = daysUntil(t.due);
+  if (d < 0) return '<div class="due over">Overdue by ' + Math.abs(d) + 'd</div>';
+  if (d === 0) return '<div class="due">Due today</div>';
+  return '<div class="due">Due in ' + d + 'd · ' + fmtDate(t.due) + '</div>';
+}
+function renderSheet(){
+  const c = sheetCase; if (!c) return;
+  const open = c.tasks.map((t,i) => ({t,i})).filter(x => !x.t.done);
+  const done = c.tasks.map((t,i) => ({t,i})).filter(x => x.t.done);
+  const taskRow = x =>
+    '<label class="task ' + (x.t.done ? "done" : "") + '"><input type="checkbox" ' + (x.t.done ? "checked" : "") +
+    ' onchange="toggleTask(' + x.i + ')"><span><span class="t">' + x.t.t + '</span>' + (x.t.done ? "" : dueLabel(x.t)) + '</span></label>';
+  const splits = (c.splits || []).map(s => s.code + " \u00B7 " + s.pct + "%").join(", ");
+  const rows = [
+    ["Status", c.status + (c.detail ? " \u2014 " + c.detail : "")],
+    ["Type", c.type || "\u2014"],
+    c.company ? ["Company", c.company] : null,
+    c.product ? ["Product", c.product] : null,
+    ["App date", fmtDate(appDateOf(c)) + " \u00B7 " + c.age + " days in flight"],
+    c.size ? ["Case size", money(c.size)] : null,
+    ["FYC", money(c.fyc || 0) + " gross \u00B7 my share " + Math.round((c.share == null ? 1 : c.share) * 100) + "% \u2192 " + money(myFyc(c)) + " mine"],
+    splits ? ["Split with", splits] : null,
+    c.exam ? ["Medical exam", fmtDate(c.exam)] : null,
+    ["Case files", c.docs ? "\u2713 In cloud storage" : "Not filed yet"],
+    DONE.includes(c.status) ? ["Post-delivery files", c.postDocs ? "\u2713 Stored in cloud" : "Not stored yet"] : null,
+    c.funding ? ["Funding", c.funding] : null,
+    c.waitingOn ? ["Waiting on", c.waitingOn] : null
+  ].filter(Boolean);
+  document.getElementById("sheet").innerHTML =
+    '<button class="sheet-close" onclick="closeSheet()">\u2715</button>' +
+    '<h3>' + c.who + (c.product ? ' \u2014 ' + c.product : '') + '</h3>' +
+    '<div class="dgrid">' + rows.map(r => '<div class="dk">' + r[0] + '</div><div>' + r[1] + '</div>').join("") + '</div>' +
+    (c.stuck && open.length === 0
+      ? '<div class="court-banner">\u23F3 This case is stalled with <b>no open tasks on your side</b> \u2014 the ball is in the carrier\u2019s court. A status call is the only move.</div>' : '') +
+    '<div class="stack-lbl">Task stack \u2014 open (' + open.length + ')</div>' +
+    (open.length ? open.map(taskRow).join("") : '<p class="dim" style="padding:6px 0">No open tasks.</p>') +
+    (done.length ? '<div class="stack-lbl">Closed (' + done.length + ')</div>' + done.map(taskRow).join("") : '') +
+    '<div class="add-task"><input id="newTask" type="text" placeholder="Add a task to this case\u2026" onkeydown="if(event.key===\'Enter\')addTask()">' +
+    '<button class="btn" onclick="addTask()">Add</button></div>';
+}
+function toggleTask(i){
+  const t = sheetCase.tasks[i]; t.done = !t.done;
+  if (openTasks(sheetCase).length || !sheetCase.stuck) { /* stuck flag stays until stage moves in the real product */ }
+  save(); renderSheet(); renderCases(); renderKPIs(); renderTasks();
+}
+function addTask(){
+  const inp = document.getElementById("newTask");
+  const v = inp.value.trim(); if (!v) return;
+  sheetCase.tasks.push({t: v, done: false});
+  save(); renderSheet(); renderCases(); renderTasks();
+}
+</script>
+
+<script>
+/* ============ LICENSES ============ */
+function renderLicenses(){
+  document.getElementById("licenses").innerHTML = S.licenses.length ? S.licenses.map(L => {
+    const d = daysUntil(L.expires);
+    const cls = d <= 45 ? "soon" : "ok";
+    const chips = Object.keys(L.appts).map(k =>
+      '<span class="chip ' + (L.appts[k] ? "" : "no") + '">' + (L.appts[k] ? "✓ " : "✕ ") + k + '</span>').join("");
+    return '<div class="lic"><div class="lic-head"><span class="lic-state">' + L.state + '</span>' +
+      '<span class="lic-exp ' + cls + '">Renews ' + fmtDate(L.expires) + ' · ' + d + ' days left</span></div>' +
+      '<div class="lic-ce">' + L.ce + '</div>' +
+      '<div class="chips"><span class="chip-lbl">Carrier appointments</span>' + chips + '</div></div>';
+  }).join("") : '<div class="dim" style="padding:6px 2px">No licenses tracked yet — add your first one below, or ask VA.</div>';
+}
+
+/* ============ CALENDAR (week + month, Google-Calendar style) ============ */
+let calMode = "week";
+let calCursor = new Date();
+function isoOf(d){ return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
+function allDated(){
+  const items = [];
+  S.events.forEach(e => { const d = new Date(); d.setDate(d.getDate() + e.off); items.push({date: isoOf(d), time: e.time || "", kind: e.kind || "", title: e.title}); });
+  S.renewals.forEach(r => items.push({date: r.date, time: "", kind: "ren", title: "Renewal — " + r.who + " (" + r.carrier + ")"}));
+  S.licenses.forEach(L => items.push({date: L.expires, time: "", kind: "lic", title: L.state + " license renewal"}));
+  S.cases.forEach(c => c.tasks.forEach(t => { if (!t.done && t.due) items.push({date: t.due, time: "", kind: "task", cid: c.id, title: "Due: " + t.t + " — " + c.who}); }));
+  return items;
+}
+function setCalMode(m){ calMode = m; renderCalendar(); }
+function goDay(iso){ calCursor = new Date(iso + "T12:00:00"); calMode = "day"; renderCalendar(); }
+function shiftCal(dir){
+  if (calMode === "month") calCursor = new Date(calCursor.getFullYear(), calCursor.getMonth() + dir, 1);
+  else { const d = new Date(calCursor); d.setDate(d.getDate() + dir * (calMode === "day" ? 1 : 7)); calCursor = d; }
+  renderCalendar();
+}
+function renderCalendar(){
+  const items = allDated();
+  document.getElementById("cm-day").classList.toggle("active", calMode === "day");
+  document.getElementById("cm-week").classList.toggle("active", calMode === "week");
+  document.getElementById("cm-month").classList.toggle("active", calMode === "month");
+  document.querySelector(".calcard").classList.toggle("monthmode", calMode === "month");
+  document.body.classList.toggle("monthfull", calMode === "month");
+  const title = document.getElementById("calTitle");
+  const todayIso = isoOf(new Date());
+  if (calMode === "day"){
+    const iso = isoOf(calCursor);
+    title.textContent = calCursor.toLocaleDateString("en-US",{weekday:"long", month:"long", day:"numeric", year:"numeric"});
+    const evs = items.filter(e => e.date === iso);
+    const order = {"":0, appt:0, task:1, due:1, ren:2, lic:3};
+    evs.sort((a, b) => (order[a.kind] ?? 4) - (order[b.kind] ?? 4));
+    const sub = {appt:"Appointment", task:"Task deadline", due:"Task deadline", ren:"Policy renewal", lic:"License renewal"};
+    const when = e => e.time ? e.time : (e.kind === "task" || e.kind === "due") ? "Due" : e.kind === "ren" ? "Renews" : e.kind === "lic" ? "Expires" : "All day";
+    let html = '<div class="dlist">';
+    if (!evs.length) html += '<div class="tempty">Nothing on this day \u2014 no appointments, deadlines, renewals, or expiries.</div>';
+    html += evs.map(e => '<div class="drow ' + e.kind + (e.cid ? " clk" : "") + '"' + (e.cid ? ' onclick="openCase(' + e.cid + ')"' : '') + '>' +
+      '<span class="ddot"></span><div class="dmain"><div class="dtitle">' + e.title + '</div>' +
+      '<div class="dsub">' + (sub[e.kind] || "Appointment") + '</div></div>' +
+      '<span class="dwhen">' + when(e) + '</span>' + (e.cid ? '<span class="tchev">\u203A</span>' : '') + '</div>').join("");
+    document.getElementById("calendar").innerHTML = html + '</div>';
+  } else if (calMode === "week"){
+    const d0 = new Date(calCursor.getFullYear(), calCursor.getMonth(), calCursor.getDate());
+    const mon = new Date(d0); mon.setDate(d0.getDate() - ((d0.getDay() + 6) % 7));
+    const sun = new Date(mon); sun.setDate(mon.getDate() + 6);
+    title.textContent = mon.toLocaleDateString("en-US",{month:"short", day:"numeric"}) + " – " +
+      sun.toLocaleDateString("en-US",{month:"short", day:"numeric", year:"numeric"});
+    let html = '<div class="cal">';
+    for (let i = 0; i < 7; i++){
+      const d = new Date(mon); d.setDate(mon.getDate() + i); const iso = isoOf(d);
+      const evs = items.filter(e => e.date === iso);
+      html += '<div class="day ' + (iso===todayIso ? "today" : "") + '" onclick="goDay(\'' + iso + '\')">' +
+        '<div class="dname">' + d.toLocaleDateString("en-US",{weekday:"short"}) + '</div>' +
+        '<div class="dnum">' + d.getDate() + '</div>' +
+        evs.map(e => '<div class="ev ' + e.kind + '">' + (e.time ? '<span class="tm">' + e.time + '</span> ' : '') + e.title + '</div>').join("") + '</div>';
+    }
+    document.getElementById("calendar").innerHTML = html + '</div>';
+  } else {
+    const y = calCursor.getFullYear(), mo = calCursor.getMonth();
+    title.textContent = calCursor.toLocaleDateString("en-US",{month:"long", year:"numeric"});
+    const first = new Date(y, mo, 1);
+    const lead = first.getDay(); /* Sunday-first, like Google Calendar */
+    const cells = 42; /* always six rows, stable while navigating */
+    const start = new Date(y, mo, 1 - lead);
+    let html = '<div class="mhead">' + ["S","M","T","W","T","F","S"].map(d => '<div>' + d + '</div>').join("") + '</div><div class="mcal">';
+    for (let i = 0; i < cells; i++){
+      const d = new Date(start); d.setDate(start.getDate() + i); const iso = isoOf(d);
+      const evs = items.filter(e => e.date === iso);
+      const chips = evs.slice(0,3).map(e => '<div class="mchip ' + e.kind + '">' + e.title + '</div>').join("") +
+        (evs.length > 3 ? '<div class="mmore">+' + (evs.length - 3) + ' more</div>' : '');
+      html += '<div class="mday ' + (d.getMonth() !== mo ? "out" : "") + (iso===todayIso ? " today" : "") + '" onclick="goDay(\'' + iso + '\')">' +
+        '<div class="mnum">' + d.getDate() + '</div>' + chips + '</div>';
+    }
+    document.getElementById("calendar").innerHTML = html + '</div>';
+  }
+  fitMonth();
+}
+function fitMonth(){
+  const cal = document.querySelector(".mcal");
+  if (!cal) return;
+  if (calMode === "month" && window.innerWidth <= 900)
+    cal.style.height = Math.min(920, Math.max(420, window.innerHeight - 152)) + "px";
+  else cal.style.height = "";
+}
+window.addEventListener("resize", fitMonth);
+
+/* ============ AI ASSISTANT (simulated command layer) ============ */
+const chat = document.getElementById("chat");
+let pending = null; // {kind, payload, summary}
+function botMsg(html){
+  const d = document.createElement("div"); d.className = "msg bot"; d.innerHTML = html;
+  chat.appendChild(d); chat.scrollTop = chat.scrollHeight; return d;
+}
+function userMsg(text){
+  const d = document.createElement("div"); d.className = "msg user"; d.textContent = text;
+  chat.appendChild(d); chat.scrollTop = chat.scrollHeight;
+}
+function draftCard(summary, onOk){
+  pending = onOk;
+  const d = document.createElement("div"); d.className = "msg bot";
+  d.innerHTML = 'Here\u2019s the draft — nothing is saved until you confirm:<div class="draft"><div class="dt">' + summary + '</div>' +
+    '<div class="row"><button class="ok">Confirm</button><button class="no">Cancel</button></div></div>';
+  d.querySelector(".ok").onclick = () => { const f = pending; pending = null; d.querySelector(".draft").remove(); if (f) f(); };
+  d.querySelector(".no").onclick = () => { pending = null; d.querySelector(".draft").remove(); botMsg("Cancelled — nothing was saved."); };
+  chat.appendChild(d); chat.scrollTop = chat.scrollHeight;
+}
+const CHIPS = ["What\u2019s stuck?", "Add a case", "What\u2019s on my Thursday?", "When does my Arizona license expire?", "Am I appointed with Foresters in Arizona?", "What\u2019s awaiting funds?"];
+document.getElementById("chips").innerHTML = "";
+function chipSend(b){ document.getElementById("aiText").value = b.textContent; sendAI(); }
+
+function stuckText(){
+  const st = S.cases.filter(c => c.stuck);
+  if (!st.length) return "Nothing is stuck right now. Clean board.";
+  return "You have " + st.length + " stuck cases:\n" + st.map(c => {
+    const ot = openTasks(c).length;
+    return "• " + c.who + " — " + (c.company ? c.company + " " : "") + (c.product || c.type || "") + ", " + c.age + "d, " + money(myFyc(c)) + " mine" +
+      (ot === 0 ? " — no open tasks: ball is in the carrier\u2019s court" : " — " + ot + " open task" + (ot>1?"s":"") + " on your side");
+  }).join("\n");
+}
+function statusText(st){
+  if (!st) return "Here\u2019s where everything stands:\n" + STATUSES.map(s => {
+    const rows = S.cases.filter(c => statusOf(c) === s);
+    const stk = rows.filter(c => c.stuck).length;
+    return "\u2022 " + s + " \u2014 " + rows.length + " case" + (rows.length === 1 ? "" : "s") + (stk ? " (" + stk + " stuck)" : "");
+  }).join("\n");
+  const rows = S.cases.filter(c => statusOf(c) === st).slice().sort((a,b) => b.age - a.age);
+  if (!rows.length) return "Nothing is " + st.toLowerCase() + " right now.";
+  return rows.length + " case" + (rows.length === 1 ? "" : "s") + " " + st.toLowerCase() + ":\n" + rows.map(c =>
+    "\u2022 " + c.who + " \u2014 " + (c.company ? c.company + " " : "") + (c.product || c.type || "") + ", " + (c.detail || c.status).toLowerCase() + ", " + c.age + "d, " + money(myFyc(c)) + (c.recurring ? "/yr" : "") + (c.stuck ? " \u2014 stuck" : "")).join("\n");
+}
+function findDayEvents(name){
+  const now = new Date();
+  const target = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  if (name === "today") { /* today */ }
+  else if (name === "tomorrow") target.setDate(target.getDate() + 1);
+  else {
+    const days = ["sunday","monday","tuesday","wednesday","thursday","friday","saturday"];
+    let diff = (days.indexOf(name) - target.getDay() + 7) % 7;
+    target.setDate(target.getDate() + diff);
+  }
+  const iso = target.toISOString().slice(0,10);
+  const evs = S.events.filter(e => new Date(Date.now() + e.off*DAY).toISOString().slice(0,10) === iso);
+  const label = target.toLocaleDateString("en-US",{weekday:"long", month:"short", day:"numeric"});
+  if (!evs.length) return label + " is clear — nothing scheduled, nothing due.";
+  return label + ":\n" + evs.map(e => "• " + (e.time ? e.time + " — " : "") + e.title).join("\n");
+}
+function handleAI(raw){
+  const text = raw.trim();
+  const t = text.toLowerCase();
+  /* --- Rule 1 guardrail: no client PII --- */
+  if (/\d{3}-\d{2}-\d{4}/.test(text) || /\b(ssn|social security|date of birth|dob|policy number|account number)\b/.test(t)) {
+    botMsg("⛔ I can\u2019t take that — BookView never stores client identifiers (no SSNs, birth dates, or policy/account numbers). Refer to the case by its label instead, like \u201CJohn M. S. 12\u201D, and I\u2019ll log it right away.");
+    return;
+  }
+  /* --- v4.0: import / move case / add license / schedule --- */
+  if (/\b(import|csv|spreadsheet|upload)\b/.test(t)) {
+    botMsg('You can load your existing book from a CSV — carrier exports work. BookView maps the status columns, and anything that looks like a client identifier (names, SSNs, policy numbers, free-text notes) is stripped on your device and never saved: names become first-name-and-initials labels.<br><button class="okbtn" onclick="openImport()">Open the importer</button>');
+    return;
+  }
+  const mvLabel = text.match(/\b([A-Z]{3})\s+(\d{3})\b/);
+  if (/\b(move|advance|update)\b/.test(t) && mvLabel) {
+    const who = mvLabel[1] + " " + mvLabel[2];
+    const c = S.cases.find(x => x.who === who);
+    const stName = /prospect/.test(t) ? "Prospect" : /deposit/.test(t) ? "Deposited" : /delivered/.test(t) ? "Delivered" : /delivery/.test(t) ? "Delivery Pending" : /declin/.test(t) ? "Declined" : /underwrit/.test(t) ? "Underwriting" : /fund/.test(t) ? "Awaiting Funds" : /pending/.test(t) ? "Pending" : /submitted/.test(t) ? "Submitted" : /app|application/.test(t) ? "Pending" : null;
+    if (c && stName) {
+      draftCard("<b>Move case:</b> " + who + " \u2192 " + stName, () => {
+        c.status = stName; c.detail = ""; if (!INFLIGHT.includes(stName)) c.stuck = false;
+        save(); renderCases(); renderKPIs();
+        botMsg("Moved \u2014 " + who + " is now " + stName.toLowerCase() + ".");
+      });
+      return;
+    }
+    if (!c) { botMsg("I don't see " + who + " on your board."); return; }
+  }
+  if (/\blicense\b/.test(t) && /\b(add|track|new)\b/.test(t)) {
+    const st = STATES.find(s => t.includes(s.toLowerCase()));
+    if (st) {
+      const isoM = text.match(/\b(20\d{2})-(\d{2})-(\d{2})\b/);
+      let exp = null;
+      if (isoM) exp = isoM[0];
+      else { const mn = t.match(/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\s+(20\d{2})\b/); if (mn) { const mi = MONTHS.indexOf(mn[1]); exp = isoOf(new Date(+mn[2], mi + 1, 0)); } }
+      if (exp && !S.licenses.find(l => l.state === st)) {
+        draftCard("<b>New license:</b> " + st + " · renews " + fmtDate(exp) + " · CE in progress · no appointments yet", () => {
+          S.licenses.push({state: st, expires: exp, ce: "CE in progress", appts: {}});
+          save(); renderLicenses(); renderCalendar();
+          botMsg("Added — " + st + " is on your Licenses tab, and its renewal is on the calendar.");
+        });
+        return;
+      }
+      if (exp) { botMsg("You're already tracking " + st + " — it renews " + fmtDate(S.licenses.find(l => l.state === st).expires) + "."); return; }
+      botMsg("I can add it — tell me the renewal month too, like “add my Texas license, expires Mar 2028”."); return;
+    }
+  }
+  if (/^(schedule|book)\b/.test(t) || /\bschedule (a|an|the)\b/.test(t)) {
+    const dayM = t.match(/\b(today|tomorrow|monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b/);
+    let off = 1, dayWord = "tomorrow";
+    if (dayM) { dayWord = dayM[1]; if (dayWord === "today") off = 0; else if (dayWord === "tomorrow") off = 1; else { const days = ["sunday","monday","tuesday","wednesday","thursday","friday","saturday"]; off = (days.indexOf(dayWord) - new Date().getDay() + 7) % 7; } }
+    const timeM = text.match(/\b(\d{1,2})(?::(\d{2}))?\s*(am|pm)\b/i);
+    const time = timeM ? (timeM[1] + (timeM[2] ? ":" + timeM[2] : ":00") + " " + timeM[3].toUpperCase()) : "";
+    let title = text.replace(/^(schedule|book)\s+/i, "").replace(/\b(today|tomorrow|monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b/i, "").replace(/\b(\d{1,2})(?::(\d{2}))?\s*(am|pm)\b/i, "").replace(/\s+(at|on)\s*$/i, "").replace(/\s+/g, " ").trim();
+    title = title ? title[0].toUpperCase() + title.slice(1) : "Appointment";
+    draftCard("<b>New event:</b> " + title + " — " + dayWord + (time ? " at " + time : ""), () => {
+      S.events.push({off, time, kind: "", title});
+      save(); renderCalendar();
+      botMsg("Booked — it's on your calendar for " + dayWord + ".");
+    });
+    return;
+  }
+  /* --- production --- */
+  if (/production|produced/.test(t)) {
+    const q = quarterOf({age: 0});
+    const done = S.cases.filter(c => DONE.includes(statusOf(c)) && quarterOf(c) === q);
+    const mine = done.reduce((a,c) => a + myFyc(c), 0);
+    botMsg(done.length ? "Production " + q + ": " + money(mine) + " \u2014 your share of FYC across " + done.length + " deposited/delivered case" + (done.length > 1 ? "s" : "") + "."
+      : "No deposited or delivered business yet this quarter (" + q + ").");
+    return;
+  }
+  /* --- stuck --- */
+  if (/\bstuck\b|\boverdue\b/.test(t)) { botMsg(stuckText()); return; }
+  /* --- status: where cases stand --- */
+  const stHit = STATUSES.find(s => t.includes(s.toLowerCase()));
+  if (stHit || /\bstatus\b|\bpipeline\b/.test(t)) { botMsg(statusText(stHit)); return; }
+  /* --- add a case --- */
+  if (/add.*case|new case/.test(t)) {
+    const type = /annuit|myga|fia/.test(t) ? "Annuity" : /medicare/.test(t) ? "Medicare" : /dental/.test(t) ? "Dental" : /financial plan/.test(t) ? "Plan" : /securit/.test(t) ? "Securities" : /health|aca/.test(t) ? "Medical" : /advisor|rollover|managed|401/.test(t) ? "Advisory" : "Life";
+    const companies = [["New York Life", /nyl|new york life/], ["Northwestern Mutual", /northwestern/], ["MassMutual", /massmutual|mass mutual/], ["Allianz", /allianz/], ["Athene", /athene/], ["North American", /north american/], ["Foresters", /foresters/], ["Transamerica", /transamerica/], ["Protective", /protective/], ["Lincoln", /lincoln/], ["National Life", /national life/], ["Mutual of Omaha", /mutual of omaha/], ["Fidelity", /fidelity/], ["BlackRock", /blackrock/], ["Vanguard", /vanguard/], ["Schwab", /schwab/], ["UnitedHealthcare", /uhc|unitedhealthcare|united healthcare/], ["Humana", /humana/], ["Anthem", /anthem/], ["Aetna", /aetna/], ["Cigna", /cigna/], ["Delta Dental", /delta/]];
+    const hit = companies.find(([n, r]) => r.test(t));
+    const company = hit ? hit[0] : "";
+    const name = /svul/.test(t) ? "SVUL" : /iul/.test(t) ? "IUL" : /myga/.test(t) ? "MYGA" : /\bfia\b/.test(t) ? "FIA" : /gul/.test(t) ? "GUL" : /whole life/.test(t) ? "Whole Life" : /term/.test(t) ? "Term" : "";
+    const lm = text.match(/([A-Za-z]+)\s+([A-Za-z])\.\s+([A-Za-z])\.\s+(\d{1,5})/);
+    const nextNum = S.cases.reduce((m, c) => { const mm = String(c.who).match(/(\d+)\s*$/); return mm ? Math.max(m, parseInt(mm[1], 10)) : m; }, 0) + 1;
+    const who = lm ? lm[1].charAt(0).toUpperCase() + lm[1].slice(1).toLowerCase() + " " + lm[2].toUpperCase() + ". " + lm[3].toUpperCase() + ". " + lm[4] : "John M. S. " + nextNum;
+    const commText = lm ? text.replace(lm[0], " ") : text;
+    const comm = (commText.match(/\$?\s?([\d,]{3,})/) || [null,"1,500"])[1].replace(/,/g,"");
+    const bits = [type, company, name].filter(Boolean).join(" \u00B7 ");
+    draftCard("<b>New case:</b> " + who + " \u00B7 " + bits + " \u00B7 status: Pending \u00B7 FYC " + money(parseInt(comm,10)),
+      () => {
+        S.cases.push({id: Date.now(), who, type, company, product: name, status: "Pending", detail: "Application taken", age: 0, fyc: parseInt(comm,10), credits: 0, size: 0, share: 1, splits: [], docs: false, funding: "", waitingOn: "", stuck: false, tasks: []});
+        save(); renderKPIs(); renderCases(); renderTasks();
+        botMsg("Saved. " + who + " is on the board \u2014 I\u2019ll start aging it from today. Add its first task any time: \u201Cadd a task to " + who + "\u201D.");
+      });
+    return;
+  }
+  /* --- complete a task --- */
+  if (/\b(done|complete|finished|scheduled|sent|delivered)\b/.test(t)) {
+    let best = null, bestCase = null;
+    S.cases.forEach(c => openTasks(c).forEach(task => {
+      const words = task.t.toLowerCase().split(/\W+/).filter(w => w.length > 3);
+      const hits = words.filter(w => t.includes(w)).length;
+      if (hits >= 2 && (!best || hits > best.hits)) { best = {task, hits}; bestCase = c; }
+    }));
+    if (best) {
+      const task = best.task, c = bestCase;
+      draftCard("<b>Close task:</b> \u201C" + task.t + "\u201D on case " + c.who + " (" + c.company + ")",
+        () => { task.done = true; save(); renderCases(); renderKPIs(); renderTasks(); botMsg("Done — \u201C" + task.t + "\u201D is closed on " + c.who + ". " + openTasks(c).length + " open task(s) left on that case."); });
+      return;
+    }
+    botMsg("I couldn\u2019t match that to an open task. Try naming the task, like \u201Cthe paramed exam is scheduled\u201D or \u201Cscope copy sent\u201D.");
+    return;
+  }
+  /* --- add a task --- */
+  if (/add a task|remind me/.test(t)) {
+    botMsg("Open the case from the dashboard and use the task box at the bottom of its stack — or tell me the case label and the task, and I\u2019ll draft it. (In the full product, I\u2019d just take it from this chat.)");
+    return;
+  }
+  /* --- calendar queries --- */
+  const dayMatch = t.match(/\b(today|tomorrow|monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b/);
+  if (/what/.test(t) && dayMatch) { botMsg(findDayEvents(dayMatch[1])); return; }
+  /* --- license queries --- */
+  if (/appoint/.test(t)) {
+    const L = S.licenses.find(l => t.includes(l.state.toLowerCase()));
+    const carriers = ["North American","Foresters","Mutual of Omaha","Allianz","Transamerica","Protective","National Life","Athene","UnitedHealthcare","Humana"];
+    const car = carriers.find(c => t.includes(c.toLowerCase()));
+    if (L && car) {
+      botMsg(L.appts[car] ? "Yes — you\u2019re appointed with " + car + " in " + L.state + ", and your " + L.state + " license is current until " + fmtDate(L.expires) + "."
+                          : "No — you\u2019re not appointed with " + car + " in " + L.state + " yet. Don\u2019t submit there until the appointment is in. Your license itself is current until " + fmtDate(L.expires) + ".");
+      return;
+    }
+  }
+  if (/license|licence|renew/.test(t)) {
+    const L = S.licenses.find(l => t.includes(l.state.toLowerCase()));
+    if (L) { botMsg("Your " + L.state + " license renews " + fmtDate(L.expires) + " — " + daysUntil(L.expires) + " days left. " + L.ce + "."); return; }
+    const soon = S.licenses.slice().sort((a,b) => daysUntil(a.expires) - daysUntil(b.expires))[0];
+    botMsg("Soonest renewal: " + soon.state + ", " + fmtDate(soon.expires) + " (" + daysUntil(soon.expires) + " days). " + soon.ce);
+    return;
+  }
+  /* --- commissions --- */
+  if (/commission|owed|pending money/.test(t)) {
+    const pend = S.cases.filter(c => INFLIGHT.includes(statusOf(c)));
+    const pending = pend.reduce((a,c) => a + myFyc(c), 0);
+    const stuckM = pend.filter(c => c.stuck).reduce((a,c) => a + myFyc(c), 0);
+    botMsg("Your commissions pending: " + money(pending) + " (your share) across " + pend.length + " in-flight cases — " + money(stuckM) + " of it is stuck.");
+    return;
+  }
+  if (/help|what can you/.test(t)) {
+    botMsg("I can:\n• Report what\u2019s stuck\n• Add a case (try \u201Cadd a case, MassMutual life, Thomas J. B. 24, 1800\u201D)\n• Close a task (\u201Cthe paramed exam is scheduled\u201D)\n• Answer license & appointment questions\n• Tell you what\u2019s on any day this week\nI draft first — nothing saves without your confirm.");
+    return;
+  }
+  botMsg("I didn\u2019t catch that one — this prototype understands a defined set of commands (the full product won\u2019t have that limit). Try one of the suggestions below, or type \u201Chelp\u201D.");
+}
+let recog = null, micOn = false;
+function toggleMic(){
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const btn = document.getElementById("micBtn");
+  if (!SR){ botMsg("Voice input needs a browser with built-in speech recognition \u2014 Chrome works best. Typing works everywhere."); return; }
+  if (micOn && recog){ recog.stop(); return; }
+  recog = new SR();
+  recog.lang = "en-US"; recog.interimResults = true; recog.continuous = false;
+  const inp = document.getElementById("aiText");
+  const base = inp.value ? inp.value.replace(/\s+$/, "") + " " : "";
+  recog.onresult = e => { let txt = ""; for (const r of e.results) txt += r[0].transcript; inp.value = base + txt; };
+  recog.onend = () => { micOn = false; btn.classList.remove("rec"); inp.focus(); };
+  recog.onerror = () => { micOn = false; btn.classList.remove("rec"); };
+  micOn = true; btn.classList.add("rec");
+  try { recog.start(); } catch (e) { micOn = false; btn.classList.remove("rec"); }
+}
+function creditsLeft(){ return S.vaCredits == null ? 1000 : S.vaCredits; }
+function renderCredits(){
+  const el = document.getElementById("vaCredits"); if (!el) return;
+  const n = creditsLeft();
+  el.className = "va-credits" + (n <= 0 ? " out" : n < 100 ? " low" : "");
+  el.innerHTML = "<span>" + n + " tasks left</span>" + (n < 100 ? '<button onclick="demoTopUp()">Top up 1,000 \u00B7 $40</button>' : "");
+}
+function demoTopUp(){
+  S.vaCredits = creditsLeft() + 1000; save(); renderCredits();
+  botMsg("1,000 tasks added. Your balance is " + creditsLeft() + ".");
+}
+function sendAI(){
+  const inp = document.getElementById("aiText");
+  const v = inp.value.trim(); if (!v) return;
+  if (creditsLeft() <= 0){
+    inp.value = "";
+    botMsg("You\u2019re out of VA tasks. Your board works as normal \u2014 tasks only cover VA. Top up to keep going, or wait for next month\u2019s 1,000.");
+    renderCredits();
+    return;
+  }
+  S.vaCredits = creditsLeft() - 1; save();
+  inp.value = ""; userMsg(v); handleAI(v);
+  renderCredits();
+}
+document.getElementById("aiText").addEventListener("keydown", e => { if (e.key === "Enter") sendAI(); });
+
+/* ============ VA POP-UP ============ */
+function openVA(){
+  document.getElementById("vaPanel").classList.add("open");
+  document.getElementById("tab-va").classList.add("active");
+  const inp = document.getElementById("aiText"); if (inp && window.innerWidth > 900) setTimeout(() => inp.focus(), 120);
+}
+function closeVA(){
+  document.getElementById("vaPanel").classList.remove("open");
+  document.getElementById("tab-va").classList.remove("active");
+}
+document.addEventListener("keydown", e => { if (e.key === "Escape") closeVA(); });
+
+/* ============ MOBILE APP SHELL (v2.1) ============ */
+function showMobile(v){
+  document.querySelectorAll(".tabbar button").forEach(b => b.classList.toggle("active", b.dataset.mv === v));
+  document.body.classList.toggle("mv-ai", v === "ai");
+  if (v !== "ai") showTab(v);
+  window.scrollTo({top: 0});
+  setTimeout(() => { if (typeof fitMonth === "function") fitMonth(); }, 30);
+}
+
+/* ============ TASKS TAB (v3.0) ============ */
+function dueMeta(iso){
+  if (!iso) return {g:3, label:"No date", cls:"nod"};
+  const d = daysUntil(iso);
+  if (d < 0) return {g:0, label:"Overdue " + (-d) + "d", cls:"ov"};
+  if (d === 0) return {g:1, label:"Due today", cls:"td"};
+  if (d === 1) return {g:2, label:"Tomorrow", cls:"up"};
+  return {g:2, label:fmtDate(iso), cls:"up"};
+}
+function taskListRow(x){
+  return '<div class="trow">' +
+    '<button class="tcbox' + (x.t.done ? " done" : "") + '" onclick="toggleListTask(' + x.c.id + ',' + x.i + ')" aria-label="Mark task done">' + (x.t.done ? "\u2713" : "") + '</button>' +
+    '<div class="tmain" onclick="openCase(' + x.c.id + ')">' +
+      '<div class="ttitle' + (x.t.done ? " done" : "") + '">' + x.t.t + '</div>' +
+      '<div class="tmeta">' + x.c.who + (x.c.company ? ' \u00B7 ' + x.c.company : '') + (x.c.product ? ' \u00B7 ' + x.c.product : '') +
+      ' <span class="tdue ' + x.m.cls + '">' + x.m.label + '</span></div>' +
+    '</div><span class="tchev">\u203A</span></div>';
+}
+function renderTasks(){
+  const el = document.getElementById("taskList"); if (!el) return;
+  const dl = document.getElementById("qaCases");
+  if (dl) dl.innerHTML = S.cases.map(c => '<option value="' + c.who + '"></option>').join("");
+  const items = [];
+  S.cases.forEach(c => (c.tasks || []).forEach((t, i) => items.push({c, t, i, m: dueMeta(t.due)})));
+  const open = items.filter(x => !x.t.done).sort((a, b) => (a.m.g - b.m.g) || String(a.t.due || "9999").localeCompare(String(b.t.due || "9999")));
+  const done = items.filter(x => x.t.done);
+  const names = ["Overdue", "Today", "Upcoming", "No date"], clss = ["ov", "td", "up", "nod"];
+  let html = "";
+  names.forEach((name, gi) => {
+    const rows = open.filter(x => x.m.g === gi);
+    if (rows.length) html += '<div class="tgroup ' + clss[gi] + '">' + name + ' \u00B7 ' + rows.length + '</div>' + rows.map(taskListRow).join("");
+  });
+  if (!open.length) html += '<div class="tempty">All clear \u2014 no open tasks. When a case needs something, its task lands here.</div>';
+  if (done.length) html += '<div class="tgroup done">Completed \u00B7 ' + done.length + '</div>' + done.map(taskListRow).join("");
+  el.innerHTML = html;
+}
+function toggleListTask(caseId, idx){
+  const c = S.cases.find(x => x.id === caseId); if (!c || !c.tasks[idx]) return;
+  c.tasks[idx].done = !c.tasks[idx].done;
+  save(); renderTasks(); renderCases(); renderKPIs();
+}
+function findOrCreateCase(label){
+  const norm = (label || "").trim().replace(/\s+/g, " ").toUpperCase();
+  if (!norm) return null;
+  let c = S.cases.find(x => x.who.toUpperCase() === norm);
+  if (!c) {
+    c = {id: Date.now(), who: norm, type: "", company: "", product: "", status: "Pending", detail: "New case", age: 0, fyc: 0, credits: 0, size: 0, share: 1, splits: [], docs: false, funding: "", waitingOn: "", stuck: false, tasks: []};
+    S.cases.push(c);
+  }
+  return c;
+}
+function quickAddTask(){
+  const inp = document.getElementById("qaText"), lab = document.getElementById("qaCase");
+  const v = inp.value.trim(); if (!v) return;
+  const c = findOrCreateCase(lab.value); if (!c) return;
+  const d = new Date();
+  const iso = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  c.tasks = c.tasks || [];
+  c.tasks.push({t: v, done: false, due: iso});
+  inp.value = "";
+  save(); renderTasks(); renderCases(); renderKPIs();
+}
+
+/* ============ INIT ============ */
+renderKPIs(); renderFilters(); renderCases(); renderTasks(); renderRenewals(); renderLicenses(); renderCalendar(); renderCredits();
+</script>
+<script>
+/* ============ v4.0 — CSV import, first run, license form ============ */
+const STATES = ["Alabama","Alaska","Arizona","Arkansas","California","Colorado","Connecticut","Delaware","Florida","Georgia","Hawaii","Idaho","Illinois","Indiana","Iowa","Kansas","Kentucky","Louisiana","Maine","Maryland","Massachusetts","Michigan","Minnesota","Mississippi","Missouri","Montana","Nebraska","Nevada","New Hampshire","New Jersey","New Mexico","New York","North Carolina","North Dakota","Ohio","Oklahoma","Oregon","Pennsylvania","Rhode Island","South Carolina","South Dakota","Tennessee","Texas","Utah","Vermont","Virginia","Washington","West Virginia","Wisconsin","Wyoming"];
+const MONTHS = ["jan","feb","mar","apr","may","jun","jul","aug","sep","oct","nov","dec"];
+
+const SAMPLE_CSV = "Client Name,SSN,Status,Product,FYC,Premium/Investment Amount,Agent Share,Notes\n" +
+"Daniel R Kim,000-12-3456,Awaiting Funds,Allianz: Annuity,4100,212000,0.4,Funds coming from account 778899 - rollover\n" +
+"Maria L Torres,000-23-4567,Underwriting,Northwestern Mutual: Life,2900,40000,0.5,APS pending at clinic\n" +
+"James P O'Neil,000-34-5678,Pending,Transamerica: Life,1350,20000,1,New money\n" +
+"Kavita S Nair,000-45-6789,Deposited,Fidelity,2100,225000,1,Transfer in from Schwab\n" +
+"Tom W Becker,000-56-7890,Delivered,Delta Dental: Dental,95,1200,1,\n" +
+"Angela D Ruiz,000-67-8901,Submitted,New York Life: Annuity,3300,150000,0.95,IndexFlex VA - bank acct ending 4417";
+
+function parseCSV(text){
+  const rows = []; let row = [], cur = "", q = false;
+  const s = String(text).replace(/\r\n/g, "\n").replace(/\r/g, "\n");
+  for (let i = 0; i < s.length; i++){
+    const ch = s[i];
+    if (q){
+      if (ch === '"'){ if (s[i+1] === '"'){ cur += '"'; i++; } else q = false; }
+      else cur += ch;
+    } else if (ch === '"') q = true;
+    else if (ch === ","){ row.push(cur); cur = ""; }
+    else if (ch === "\n"){ row.push(cur); rows.push(row); row = []; cur = ""; }
+    else cur += ch;
+  }
+  if (cur.length || row.length){ row.push(cur); rows.push(row); }
+  return rows.filter(r => r.some(c => String(c).trim() !== ""));
+}
+const PII_COL = /(ssn|social|dob|birth|phone|email|address|policy\s*(no|num|#)|account|member\s*id)/i;
+function guessField(h){
+  const x = " " + h.toLowerCase().trim() + " ";
+  if (PII_COL.test(h)) return "pii";
+  if (/note/.test(x)) return "notes";
+  if (/label|case\s*ref|reference/.test(x)) return "label";
+  if (/name|client/.test(x)) return "name";
+  if (h.toLowerCase().trim() === "app" || /app.*date/.test(x)) return "appdate";
+  if (/ type |product type/.test(x)) return "type";
+  if (/company|carrier/.test(x)) return "company";
+  if (/product|plan/.test(x)) return "product";
+  if (/fyc/.test(x)) return "fyc";
+  if (/premium|investment|amount|case size/.test(x)) return "size";
+  if (/share/.test(x)) return "share";
+  if (/status|stage|step/.test(x)) return "status";
+  if (/commission|comm/.test(x)) return "fyc";
+  if (/age|days/.test(x)) return "age";
+  if (/insurer/.test(x)) return "company";
+  return "skip";
+}
+let impHeaders = [], impData = [], impFields = [];
+function openImport(){ document.getElementById("importBack").classList.add("open"); document.getElementById("importStep1").style.display = "block"; document.getElementById("importStep2").style.display = "none"; }
+function closeImport(){ document.getElementById("importBack").classList.remove("open"); }
+function backImport(){ document.getElementById("importStep1").style.display = "block"; document.getElementById("importStep2").style.display = "none"; }
+function downloadTemplate(){
+  const csv = "Client Name,Status,Type,Company,Product,FYC,Premium/Investment Amount,Agent Share,App Date,Notes\n" +
+    "Example Client,Awaiting Funds,Annuity,New York Life,Index Annuity,2500,100000,1,2026-11-01,\n";
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([csv], {type: "text/csv"}));
+  a.download = "bookview-template.csv";
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+function sampleCSV(){ document.getElementById("csvText").value = SAMPLE_CSV; previewImport(); }
+function fileCSV(ev){ const f = ev.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => { document.getElementById("csvText").value = r.result; previewImport(); }; r.readAsText(f); }
+function inferStatus(raw){
+  const x = (raw || "").toLowerCase().trim();
+  if (/prospect/.test(x)) return "Prospect";
+  if (/deposit/.test(x)) return "Deposited";
+  if (/delivered/.test(x)) return "Delivered";
+  if (/declin|not taken|freelook/.test(x)) return "Declined";
+  if (/underwrit|suitab/.test(x)) return "Underwriting";
+  if (/fund|financ|transfer|onboard/.test(x)) return "Awaiting Funds";
+  if (/deliver/.test(x)) return "Delivery Pending";
+  if (/submit|enroll/.test(x)) return "Submitted";
+  if (/issued/.test(x)) return "Delivered";
+  return "Pending";
+}
+function inferLine(product, carrier, given){
+  if (given) { const g = ["Life","Annuity","Advisory","Medicare","Medical","Dental"].find(L => given.toLowerCase().includes(L.toLowerCase())); if (g) return g; }
+  const x = ((product || "") + " " + (carrier || "")).toLowerCase();
+  if (/dental/.test(x)) return "Dental";
+  if (/medicare|advantage|med supp|supplement/.test(x)) return "Medicare";
+  if (/annuit|myga|fia|fixed index/.test(x)) return "Annuity";
+  if (/advisor|rollover|managed|401\(k\)|ira/.test(x)) return "Advisory";
+  if (/aca|medical|health/.test(x)) return "Medical";
+  return "Life";
+}
+function deriveLabel(name, n){
+  const toks = String(name || "").replace(/[^A-Za-z ]/g, " ").split(/\s+/).filter(Boolean);
+  let ini = toks.map(w => w[0].toUpperCase()).join("");
+  if (ini.length > 3) ini = ini[0] + ini[1] + ini[ini.length - 1];
+  while (ini.length < 3 && toks.length) { const last = toks[toks.length - 1]; ini += last[Math.min(ini.length, last.length - 1)].toUpperCase(); }
+  if (!ini) ini = "CSV";
+  return ini + " " + (100 + n);
+}
+function impCell(r, field){ const i = impFields.indexOf(field); return i >= 0 ? String(r[i] || "").trim() : ""; }
+function impLabelFor(r, ri){
+  const lab = impCell(r, "label");
+  if (lab) return lab.toUpperCase();
+  return deriveLabel(impCell(r, "name"), ri + 1);
+}
+function typeName(x){
+  if (/annuit/i.test(x)) return "Annuity";
+  if (/life|svul/i.test(x)) return "Life";
+  if (/securit/i.test(x)) return "Securities";
+  if (/dental/i.test(x)) return "Dental";
+  if (/medicare|med supp/i.test(x)) return "Medicare";
+  if (/health|medical|aca/i.test(x)) return "Medical";
+  if (/disab/i.test(x)) return "Disability";
+  if (/plan/i.test(x)) return "Plan";
+  if (/401|advisor/i.test(x)) return "Advisory";
+  return x;
+}
+function splitFused(raw){
+  const s = (raw || "").trim();
+  if (!s) return {type: "", company: "", name: ""};
+  const m = s.match(/^([^:]+):\s*(.+)$/);
+  if (m) {
+    const left = m[1].trim(), right = m[2].trim();
+    return {type: typeName(right), company: left === "Other" ? "" : left, name: ""};
+  }
+  const advMap = {fidelity: "Fidelity", vanguard: "Vanguard", blackrock: "BlackRock", schwab: "Schwab"};
+  const advHit = Object.keys(advMap).find(k => s.toLowerCase().startsWith(k));
+  if (advHit) return {type: "Advisory", company: advMap[advHit], name: ""};
+  if (/financial plan/i.test(s)) return {type: "Plan", company: "", name: ""};
+  return {type: typeName(s), company: "", name: ""};
+}
+function impParts(r){
+  let type = impCell(r, "type"), company = impCell(r, "company"), name = impCell(r, "product");
+  if (!type && !company) { const parts = splitFused(name); type = parts.type; company = parts.company; name = parts.name; }
+  return {type, company, name};
+}
+function shareOf(r){
+  const v = parseFloat(String(impCell(r, "share")).replace(/[^0-9.]/g, ""));
+  if (isNaN(v)) return 1;
+  return v > 1 ? v / 100 : v;
+}
+function previewImport(){
+  const rows = parseCSV(document.getElementById("csvText").value);
+  if (rows.length < 2){ botMsg("That CSV needs a header row plus at least one case row."); return; }
+  impHeaders = rows[0]; impData = rows.slice(1); impFields = impHeaders.map(guessField);
+  const fieldName = {pii:"Identifier \u2014 always stripped", notes:"Notes \u2014 stripped (can carry account details)", name:"Name \u2192 initials label", label:"Case label", type:"Type", company:"Company", product:"Product \u2014 split into type, company, name", status:"Status", fyc:"FYC", size:"Case size", share:"My share", appdate:"App date", age:"Age (days)", skip:"Not imported"};
+  let html = '<table class="mapt"><tr><th>Your column</th><th>BookView does this</th></tr>' + impHeaders.map((h, i) =>
+    '<tr' + ((impFields[i] === "pii" || impFields[i] === "notes") ? ' class="piirow"' : "") + '><td>' + h + '</td><td>' + fieldName[impFields[i]] + '</td></tr>').join("") + '</table>';
+  html += '<p class="dim" style="margin:12px 0 4px">First rows as they will land \u2014 identifiers and notes never shown, never saved:</p>';
+  html += impData.slice(0, 5).map((r, ri) => { const pp = impParts(r); return '<div class="improw">' + impLabelFor(r, ri) + ' \u00B7 ' + [pp.type, pp.company, pp.name].filter(Boolean).join(" \u00B7 ") + ' \u00B7 ' + inferStatus(impCell(r, "status")) + ' \u00B7 FYC ' + money(Math.round((parseInt(String(impCell(r, "fyc")).replace(/[^0-9]/g, ""), 10) || 0) * shareOf(r))) + '</div>'; }).join("");
+  document.getElementById("importPreview").innerHTML = html;
+  document.getElementById("importGo").textContent = "Import " + impData.length + " case" + (impData.length === 1 ? "" : "s");
+  document.getElementById("importStep1").style.display = "none";
+  document.getElementById("importStep2").style.display = "block";
+}
+function doImport(){
+  let added = 0, skipped = 0;
+  impData.forEach((r, ri) => {
+    const who = impLabelFor(r, ri);
+    const pp = impParts(r);
+    if ((!pp.type && !pp.company && !pp.name) || !who || S.cases.find(c => c.who === who)){ skipped++; return; }
+    let age = parseInt(impCell(r, "age"), 10);
+    if (isNaN(age)) { const ad = impCell(r, "appdate"); const d = ad ? new Date(ad) : null; age = d && !isNaN(d) ? Math.max(0, Math.round((Date.now() - d.getTime()) / 86400000)) : 0; }
+    S.cases.push({id: Date.now() + ri, who, type: pp.type, company: pp.company, product: pp.name, status: inferStatus(impCell(r, "status")), detail: "",
+      age: age || 0, fyc: parseInt(String(impCell(r, "fyc")).replace(/[^0-9]/g, ""), 10) || 0, credits: 0,
+      size: parseInt(String(impCell(r, "size")).replace(/[^0-9]/g, ""), 10) || 0, share: shareOf(r), splits: [],
+      docs: false, funding: "", waitingOn: "", stuck: false, tasks: []});
+    added++;
+  });
+  save(); renderKPIs(); renderFilters(); renderCases(); renderTasks(); renderCalendar();
+  closeImport();
+  botMsg("Imported " + added + " case" + (added === 1 ? "" : "s") + " onto your board" + (skipped ? " \u2014 " + skipped + " row" + (skipped === 1 ? "" : "s") + " skipped (no product info, or the label was already on the board)" : "") + ". Anything that looked like a client identifier \u2014 and every free-text note \u2014 was stripped on your device and never saved.");
+}
+function addLicenseForm(){
+  const st = document.getElementById("lfState").value.trim();
+  const exp = document.getElementById("lfExp").value;
+  const ce = document.getElementById("lfCE").value;
+  if (!st || !exp) { botMsg("To add a license on the Licenses tab, I need the state and its renewal date."); return; }
+  if (S.licenses.find(l => l.state.toLowerCase() === st.toLowerCase())) { botMsg("You're already tracking " + st + "."); return; }
+  S.licenses.push({state: st, expires: exp, ce: ce, appts: {}});
+  document.getElementById("lfState").value = ""; document.getElementById("lfExp").value = "";
+  save(); renderLicenses(); renderCalendar();
+  botMsg("Added — " + st + " is on your Licenses tab, renewal " + fmtDate(exp) + ", and it's on the calendar.");
+}
+
+function frChoose(mode){
+  S.onboarded = true;
+  if (mode === "empty"){
+    S = {cases: [], renewals: [], licenses: [], events: [], onboarded: true};
+    save(); renderKPIs(); renderFilters(); renderCases(); renderTasks(); renderRenewals(); renderLicenses(); renderCalendar();
+  } else save();
+  document.getElementById("firstrunBack").classList.remove("open");
+  if (mode === "import") openImport();
+}
+function maybeFirstRun(){ if (!S.onboarded) document.getElementById("firstrunBack").classList.add("open"); }
+
+function drawOrb(ctx, S, t){
+  ctx.clearRect(0, 0, S, S);
+  const cx = S / 2, cy = S / 2, R = S * 0.38, u = S / 76;
+  const fract = x => x - Math.floor(x);
+  // soft core glow, deeper at the core so the sphere reads on light backgrounds
+  const glow = ctx.createRadialGradient(cx, cy, 0, cx, cy, R * 1.18);
+  glow.addColorStop(0, "rgba(88,110,255,0.34)");
+  glow.addColorStop(0.5, "rgba(86,110,240,0.16)");
+  glow.addColorStop(0.85, "rgba(86,110,240,0.05)");
+  glow.addColorStop(1, "rgba(86,110,240,0)");
+  ctx.fillStyle = glow;
+  ctx.beginPath(); ctx.arc(cx, cy, R * 1.18, 0, 7); ctx.fill();
+  // micro dust: a deterministic starfield in slow orbit
+  const N = 250, GA = 2.39996;
+  const rot = t * 0.045;
+  for (let i = 0; i < N; i++){
+    const h1 = fract(Math.sin(i * 12.9898) * 43758.5453);
+    const h2 = fract(Math.sin(i * 78.233) * 12543.123);
+    const h3 = fract(Math.sin(i * 37.719) * 9876.543);
+    const fr = Math.sqrt((i + 0.5) / N) * (0.30 + 0.70 * h1);
+    const a = i * GA + rot * (0.55 + 0.45 * h2) + Math.sin(t * 0.10 + h3 * 6.283) * 0.05;
+    const breathe = 1 + 0.03 * Math.sin(t * 0.32 + h2 * 6.283);
+    const r = R * fr * breathe;
+    const x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r * 0.94;
+    const tw = 0.55 + 0.45 * Math.sin(t * (0.22 + h3 * 0.35) + h1 * 6.283);
+    const depth = 1 - fr * 0.5;
+    const rad = Math.max(0.35, (0.45 + h2 * 0.85) * u * depth);
+    ctx.fillStyle = "rgba(" + Math.round(92 + 88 * h3) + "," + Math.round(128 + 72 * h2) + ",255," + (0.35 + 0.6 * tw * depth).toFixed(3) + ")";
+    ctx.beginPath(); ctx.arc(x, y, rad, 0, 7); ctx.fill();
+  }
+  // a few brighter anchor stars, very slow pulse
+  for (let k = 0; k < 7; k++){
+    const h1 = fract(Math.sin(k * 51.31) * 24634.63), h2 = fract(Math.sin(k * 17.17) * 31231.7);
+    const a = k * 2.39996 + rot * 0.8, r = R * (0.25 + 0.6 * h1);
+    const x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r * 0.94;
+    const pulse = 0.6 + 0.4 * Math.sin(t * 0.4 + h2 * 6.283);
+    ctx.fillStyle = "rgba(215,230,255," + (0.9 * pulse).toFixed(3) + ")";
+    ctx.beginPath(); ctx.arc(x, y, Math.max(0.8, 1.25 * u), 0, 7); ctx.fill();
+  }
+}
+(function initOrbs(){
+  const list = [];
+  document.querySelectorAll("canvas.va-orb").forEach(cv => list.push({ctx: cv.getContext("2d"), S: cv.width}));
+  if (!list.length) return;
+  if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches){ list.forEach(o => drawOrb(o.ctx, o.S, 0.8)); return; }
+  const loop = ts => { const t = ts / 1000; list.forEach(o => drawOrb(o.ctx, o.S, t)); requestAnimationFrame(loop); };
+  requestAnimationFrame(loop);
+})();
+
+maybeFirstRun();
+</script>
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="bookview-cloud.js"></script>
+</body>
+</html>
