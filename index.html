@@ -18,6 +18,7 @@
   }
   html{scroll-behavior:smooth}
   html,body{overflow-x:clip}
+  img,video,iframe,svg{max-width:100%}
   body{font-family:'Figtree',system-ui,sans-serif;color:var(--body);background:var(--bg);line-height:1.6;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
   .wrap{max-width:1140px;margin:0 auto;padding:0 24px}
   /* nav */
@@ -57,41 +58,14 @@
   .hero-visual{position:relative;min-height:430px}
   .hv-glow{position:absolute;width:480px;height:480px;border-radius:50%;right:-120px;top:-90px;background:radial-gradient(circle at 35% 35%,rgba(124,92,214,.42),rgba(0,115,234,.22) 55%,rgba(0,115,234,0) 72%)}
   .hv-glow.two{width:280px;height:280px;right:auto;left:-70px;top:auto;bottom:-80px;background:radial-gradient(circle at 40% 40%,rgba(0,200,117,.30),rgba(0,200,117,0) 70%)}
-  .hv-board{position:absolute;left:0;top:50%;transform:translateY(-52%);width:112%;background:#fff;border:1px solid #e8eaf3;border-radius:20px;box-shadow:0 34px 70px rgba(28,31,61,.15);padding:22px 24px}
-  .hv-bar{display:flex;gap:6px;margin-bottom:18px}
-  .hv-bar i{width:10px;height:10px;border-radius:50%;display:block}
-  .hv-kpis{display:flex;gap:12px;margin-bottom:16px}
-  .hv-kpi{flex:1;background:#fff;border:1px solid #eceef5;border-radius:12px;padding:12px 14px;box-shadow:0 4px 12px rgba(28,31,61,.05)}
-  .hv-kpi b{display:block;font-size:22px;font-weight:800;color:var(--ink);letter-spacing:-.5px}
-  .hv-kpi span{font-size:11.5px;color:#8a8ea3;font-weight:600}
-  .hv-row{height:13px;border-radius:7px;background:#e8eaf3;margin:11px 0}
-  .hv-row.short{width:58%}
-  .hv-row.mid{width:76%}
-  .hv-chip{position:absolute;padding:9px 17px;border-radius:10px;font-weight:700;font-size:14px;color:#fff;box-shadow:0 14px 30px rgba(28,31,61,.20);z-index:3}
-  .hv-chip.done{background:#00c875;right:2%;top:6%;transform:rotate(-4deg)}
-  .hv-chip.stuck{background:#ff642e;left:-14px;bottom:16%;transform:rotate(3deg)}
-  .hv-chip.fyc{background:#1c1f3d;right:8%;bottom:2%;transform:rotate(-2deg)}
+  .hv-video{position:absolute;left:0;top:50%;transform:translateY(-52%);width:112%;border-radius:18px;overflow:hidden;border:1px solid #e8eaf3;box-shadow:0 34px 70px rgba(28,31,61,.16);background:#eef0f8}
+  .hv-video video{display:block;width:100%;height:auto}
+  .hv-chip{position:absolute;padding:9px 17px;border-radius:10px;font-weight:700;font-size:14px;color:#fff;box-shadow:0 14px 30px rgba(28,31,61,.20);z-index:3;animation:hvfloat 7s ease-in-out infinite}
+  .hv-chip.done{background:#00c875;right:2%;top:5%;transform:rotate(-4deg)}
+  .hv-chip.fyc{background:#1c1f3d;right:9%;bottom:1%;transform:rotate(-2deg);animation-delay:1.6s}
+  @keyframes hvfloat{0%,100%{margin-top:0}50%{margin-top:-7px}}
+  @media (prefers-reduced-motion: reduce){ .hv-chip{animation:none} }
   .demo-h{font-size:34px;font-weight:800;letter-spacing:-1px;color:var(--ink);text-align:center;margin:38px 0 10px}
-  /* hero motion — looping life, Monday-style calm */
-  .hv-orb{position:absolute;right:5%;top:-36px;width:94px;height:94px;border-radius:50%;z-index:4;
-    background:radial-gradient(circle at 35% 30%,#c0b0ff,#7c5cd6 46%,#2b2a6e 78%,#171738);
-    box-shadow:0 18px 42px rgba(80,60,180,.45),inset 0 0 26px rgba(255,255,255,.28);
-    animation:orbbreathe 6s ease-in-out infinite}
-  .hv-orb::after{content:"";position:absolute;inset:-13px;border-radius:50%;
-    background:radial-gradient(circle at 82% 22%,rgba(255,255,255,.95) 0 3.5px,transparent 5px),
-               radial-gradient(circle at 14% 78%,rgba(160,200,255,.9) 0 2.5px,transparent 4px);
-    animation:orbspin 11s linear infinite}
-  @keyframes orbbreathe{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}
-  @keyframes orbspin{to{transform:rotate(360deg)}}
-  .hv-row{animation:rowpulse 8s ease-in-out infinite}
-  @keyframes rowpulse{0%,100%{background:#e8eaf3}12%{background:#c9d8fb}26%{background:#e8eaf3}}
-  .hv-chip{--r:0deg;animation:chippop 8s ease-in-out infinite}
-  .hv-chip.done{--r:-4deg;animation-delay:.7s}
-  .hv-chip.stuck{--r:3deg;animation-delay:2.4s}
-  .hv-chip.fyc{--r:-2deg;animation-delay:4.1s}
-  @keyframes chippop{0%{opacity:0;transform:scale(.75) rotate(var(--r))}7%{opacity:1;transform:scale(1.04) rotate(var(--r))}11%{transform:scale(1) rotate(var(--r))}82%{opacity:1}94%,100%{opacity:0;transform:scale(.96) rotate(var(--r))}}
-  @media (prefers-reduced-motion: reduce){
-    .hv-orb,.hv-orb::after,.hv-row,.hv-chip{animation:none}
   }
   /* demo */
   .demo{padding:30px 0 8px}
@@ -156,23 +130,66 @@
   .signup .btn:hover{background:#eef5fe}
   .thanks{display:none;color:#b8ffd9;font-weight:600;margin-top:16px}
   footer{border-top:1px solid #eceef5;margin-top:60px;padding:28px 0 46px;color:var(--mut);font-size:14px;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+  /* ================= MOBILE LAYOUT (<=820px) =================
+     A parallel designed layout, not the desktop page shrunk: stacked
+     hero with the product film kept on a contained stage panel below
+     the copy (same gradient language as the app gate's visual panel),
+     full-width CTA, 2x2 stats, single-column sections, stacked
+     footer. This is the layout that will be lifted into the app
+     wrapper; the desktop split hero above stays untouched. */
   @media(max-width:820px){
-    h1{font-size:42px;letter-spacing:-1.2px}
-    .hero{padding:52px 0 10px}
-    .hero-grid{grid-template-columns:1fr;gap:30px}
-    .hero-visual{min-height:340px}
-    .hv-board{width:100%}
-    h2{font-size:31px}
-    .signup h2{font-size:31px}
-    .grid,.vs,.price,.va-band{grid-template-columns:1fr}
-    iframe{height:640px}
+    /* nav — one line: brand, sign-in, compact CTA */
+    .nav-in{padding:12px 16px;gap:14px}
     .navlinks{display:none}
-    .nav-cta .btn{font-size:13.5px;padding:9px 16px}
-    .nav-cta .signin{font-size:14px}
     .logo{font-size:21px}
-    .va-band{padding:30px}
-    .hero{padding:56px 0 36px}
-    input[type=email]{min-width:0;width:100%}
+    .nav-cta{gap:12px}
+    .nav-cta .signin{font-size:14px;white-space:nowrap}
+    .nav-cta .btn{font-size:13.5px;padding:9px 15px}
+    .wrap{padding:0 18px}
+    /* hero — copy first, stacked */
+    .hero{padding:44px 0 10px}
+    .hero-grid{grid-template-columns:1fr;gap:10px}
+    .kicker{margin-bottom:16px}
+    h1{font-size:clamp(40px,11.5vw,52px);letter-spacing:-1.4px;margin-bottom:18px}
+    .sub{font-size:18.5px;line-height:1.6;margin-bottom:24px}
+    .htags{gap:8px;margin-bottom:26px}
+    .htag{font-size:13.5px;padding:7px 14px}
+    .cta-row{flex-direction:column;align-items:stretch;flex-wrap:nowrap}
+    .hero .btn.big{width:100%;text-align:center;font-size:16.5px;padding:15px 24px}
+    .micro{margin-top:16px;font-size:14px}
+    /* product visual — contained stage panel, film full-width inside */
+    .hero-visual{min-height:0;margin-top:26px;overflow:hidden;border:1px solid #e6eaf6;border-radius:22px;padding:32px 12px 36px;background:linear-gradient(155deg,#e9f2fe 0%,#f1ecfe 55%,#e7f8ef 125%)}
+    .hv-glow{width:280px;height:280px;right:-80px;top:-90px}
+    .hv-glow.two{width:170px;height:170px;left:-60px;top:auto;bottom:-70px}
+    .hv-video{position:relative;left:auto;top:auto;transform:none;width:100%;border-radius:14px;box-shadow:0 18px 40px rgba(28,31,61,.16)}
+    .hv-chip{font-size:12.5px;padding:7px 13px}
+    .hv-chip.done{right:10px;top:12px}
+    .hv-chip.fyc{right:12px;bottom:12px}
+    /* demo — frame contains the prototype; the page never scrolls sideways */
+    .demo-h{font-size:29px;margin:30px 0 8px}
+    .demo{padding:22px 0 4px}
+    .demo-bar{padding:9px 12px;min-width:0}
+    .demo-url{font-size:12px;padding:3px 10px;margin-left:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+    iframe{height:640px}
+    /* stats — 2x2 grid */
+    .stats{display:grid;grid-template-columns:1fr 1fr;gap:20px 14px;justify-items:center;padding:40px 0 4px}
+    .stat{text-align:center;font-size:15px}
+    /* sections — single column */
+    section{padding:64px 0 8px}
+    h2{font-size:30px}
+    .lead{font-size:16.5px;margin-bottom:30px}
+    .grid,.vs,.price{grid-template-columns:1fr}
+    .card{padding:24px}
+    .va-band{grid-template-columns:1fr;padding:28px 22px;gap:26px;border-radius:22px}
+    .price{padding:28px 22px}
+    /* signup — stacked, 16px input stops iOS focus zoom */
+    .signup{padding:44px 22px;margin:64px 0 8px;border-radius:22px}
+    .signup h2{font-size:30px}
+    form{flex-direction:column;align-items:stretch;flex-wrap:nowrap}
+    input[type=email]{min-width:0;width:100%;font-size:16px}
+    .signup .btn{width:100%;font-size:16px}
+    /* footer — stacked */
+    footer{flex-direction:column;gap:8px;padding:24px 0 38px;margin-top:44px}
   }
 </style>
 </head>
@@ -209,26 +226,17 @@
         </div>
         <p class="micro">Invite-only &#10022; Founding members are first in &#10022; <a href="#demo">See the live demo</a></p>
       </div>
-      <div class="hero-visual" aria-hidden="true">
+      <div class="hero-visual">
         <div class="hv-glow"></div>
         <div class="hv-glow two"></div>
-        <div class="hv-orb"></div>
-        <div class="hv-board">
-          <div class="hv-bar"><i style="background:#ff5f57"></i><i style="background:#febc2e"></i><i style="background:#28c840"></i></div>
-          <div class="hv-kpis">
-            <div class="hv-kpi"><b>14</b><span>Cases</span></div>
-            <div class="hv-kpi"><b>$19,850</b><span>Pending</span></div>
-            <div class="hv-kpi"><b>$8,735</b><span>Produced</span></div>
-          </div>
-          <div class="hv-row"></div>
-          <div class="hv-row mid" style="animation-delay:.6s"></div>
-          <div class="hv-row short" style="animation-delay:1.2s"></div>
-          <div class="hv-row mid" style="animation-delay:1.8s"></div>
-          <div class="hv-row" style="animation-delay:2.4s"></div>
+        <div class="hv-video">
+          <video autoplay muted loop playsinline preload="metadata" poster="assets/hero-poster.jpg" aria-label="BookView in action: filter to the stuck cases, then ask VA">
+            <source src="assets/hero-loop.webm" type="video/webm">
+            <source src="assets/hero-loop.mp4" type="video/mp4">
+          </video>
         </div>
         <div class="hv-chip done">&#10003; Delivered</div>
-        <div class="hv-chip stuck">Stuck &middot; 9 days</div>
-        <div class="hv-chip fyc">$4,250 FYC</div>
+        <div class="hv-chip fyc">+$4,250 FYC</div>
       </div>
     </div>
   </div>
