@@ -524,7 +524,23 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
-  /* ============ Stage 2 — auth gate / cloud chrome (v2: split-screen) ============ */
+  /* ============ Stage 2 — auth gate / cloud chrome (v3) ============
+     Two parallel layouts, both designed:
+       • DESKTOP (default rules below): the Monday-style split screen —
+         form panel left, product visual right.
+       • MOBILE (≤860px, final section): an app-style layout in its own
+         right — brand accent, top-anchored form, full-width button.
+         This is the layout that will be lifted into the app wrapper;
+         the visual panel stays in the DOM/CSS for larger breakpoints.
+     v3 also repairs the gate markup nesting (gate-visual is a sibling
+     of gate-main again, and #authGate closes before the app markup). */
+
+  /* ---- shared: box model + overflow defense ---- */
+  html,body{overflow-x:hidden;overflow-x:clip}
+  #authGate,#authGate *,#authGate *::before,#authGate *::after{box-sizing:border-box}
+  #authGate img,#authGate svg{max-width:100%}
+
+  /* ================= DESKTOP LAYOUT (default) ================= */
   #authGate{position:fixed;inset:0;z-index:2000;background:#fff;display:flex;padding:0;overflow:hidden;font-family:'Figtree',system-ui,sans-serif}
   #authGate .gate-main{flex:0 0 46%;display:flex;align-items:center;justify-content:center;padding:48px 44px;background:#fff;position:relative;z-index:2}
   #authGate .gate-card{background:transparent;border:none;box-shadow:none;max-width:392px;width:100%;padding:0;text-align:center}
@@ -562,9 +578,37 @@
   #bvSyncPill.err{background:#8c2233;color:#ffe1e6}
   #bvSignOut{position:fixed;right:14px;bottom:14px;z-index:1500;background:#fff;border:1px solid #d4d8e6;color:#3c4060;font-size:12.5px;font-weight:600;padding:7px 13px;border-radius:999px;cursor:pointer;box-shadow:0 4px 12px rgba(28,31,61,.08)}
   #bvSignOut:hover{border-color:#0073ea;color:#0073ea}
-  @media(max-width:900px){
+
+  /* ================= MOBILE LAYOUT (≤860px) =================
+     App-style sign-in: gradient brand accent bar, soft tinted header
+     glow echoing the desktop visual panel, top-anchored form with a
+     left-aligned brand lockup, one full-width action, privacy note
+     retained. The desktop visual panel retires at this size (it
+     remains in the DOM/CSS for larger breakpoints). */
+  @media (max-width:860px){
+    #authGate{flex-direction:column;overflow-y:auto;overflow-x:hidden}
     #authGate .gate-visual{display:none}
-    #authGate .gate-main{flex:1;padding:36px 24px}
+    #authGate .gate-main{
+      flex:1 0 auto;width:100%;min-height:100%;
+      flex-direction:column;align-items:center;justify-content:flex-start;
+      padding:calc(30px + env(safe-area-inset-top, 0px)) 24px calc(36px + env(safe-area-inset-bottom, 0px));
+      background:
+        radial-gradient(430px 300px at 110% -70px, rgba(124,92,214,.17), rgba(124,92,214,0) 70%),
+        radial-gradient(380px 280px at -30% 110%, rgba(0,200,117,.13), rgba(0,200,117,0) 70%),
+        linear-gradient(180deg,#f2f7fe 0,#ffffff 260px);
+    }
+    #authGate .gate-main::before{content:"";position:absolute;left:0;right:0;top:0;height:4px;background:linear-gradient(90deg,#0073ea,#7c5cd6 55%,#00c875)}
+    #authGate .gate-card{max-width:420px;margin-top:5vh;text-align:left}
+    #authGate .gate-logo{font-size:30px;margin-bottom:32px}
+    #authGate p{font-size:15.5px;line-height:1.65}
+    /* headline is the sign-in paragraph's first line — sized so the whole
+       line fits the column and never breaks word-by-word */
+    #gateSignIn p:first-of-type::first-line{font-size:clamp(18px,5.6vw,24px);letter-spacing:-.5px;line-height:1.3}
+    #authGate .gbtn{width:100%;height:52px;font-size:16px;white-space:nowrap;padding:0 16px;margin-top:28px;border-radius:10px}
+    #authGate .gbtn.ghost{width:100%;height:48px;font-size:15px}
+    #gateSignIn p:last-of-type{margin-top:20px;font-size:12.5px}
+    #bvSyncPill{left:10px;bottom:10px}
+    #bvSignOut{right:10px;bottom:10px}
   }
 </style>
 </head>
@@ -592,6 +636,7 @@
       <div class="gate-logo">Book<span>View</span></div>
       <p>Something went wrong loading your board. Refresh to try again — your data is saved in the cloud, not in this tab.</p>
       <button class="gbtn ghost" onclick="location.reload()">Refresh</button>
+    </div>
     </div>
   </div>
   <div class="gate-visual" aria-hidden="true">
