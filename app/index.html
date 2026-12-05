@@ -7,7 +7,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<title>BookView LLC — Stage 2 (cloud build)</title>
+<title>BookView</title>
 <style>
   :root{
     --bg:#f5f5f7; --surface:#ffffff; --ink:#1d1d1f; --sub:#6e6e73; --faint:#86868b;
@@ -543,17 +543,19 @@
   /* ================= DESKTOP LAYOUT (default) ================= */
   #authGate{position:fixed;inset:0;z-index:2000;background:#fff;display:flex;padding:0;overflow:hidden;font-family:'Figtree',system-ui,sans-serif}
   #authGate .gate-main{flex:0 0 46%;display:flex;align-items:center;justify-content:center;padding:48px 44px;background:#fff;position:relative;z-index:2}
-  #authGate .gate-card{background:transparent;border:none;box-shadow:none;max-width:392px;width:100%;padding:0;text-align:center}
+  #authGate .gate-card{background:transparent;border:none;box-shadow:none;max-width:432px;width:100%;padding:0;text-align:center}
   #authGate .gate-logo{font-size:31px;font-weight:800;letter-spacing:-.03em;color:#1c1f3d;margin-bottom:30px}
   #authGate .gate-logo span{color:#0073ea}
   #authGate p{color:#5a5e75;font-size:15px;line-height:1.6}
+  #authGate a{color:#0073ea;font-weight:600;text-decoration:none}
+  #authGate a:hover{text-decoration:underline}
   #authGate .gbtn{display:inline-flex;align-items:center;justify-content:center;gap:10px;background:#fff;border:1px solid #d4d8e6;border-radius:8px;padding:0 18px;height:50px;width:100%;font-size:15.5px;font-weight:600;color:#1c1f3d;cursor:pointer;font-family:inherit;box-shadow:0 1px 3px rgba(28,31,61,.07);transition:all .16s;margin-top:26px}
   #authGate .gbtn:hover{border-color:#aeb6cc;box-shadow:0 6px 18px rgba(28,31,61,.10);transform:translateY(-1px)}
   #authGate .gbtn.ghost{width:auto;height:42px;font-weight:600;font-size:14px;padding:0 18px}
-  #gateSignIn p:first-of-type{font-size:15.5px;color:#5a5e75}
-  #gateSignIn p:first-of-type::first-line{font-size:29px;font-weight:500;color:#1c1f3d;letter-spacing:-.4px;line-height:1.25}
+  #gateSignIn .gate-h{font-size:29px;font-weight:500;color:#1c1f3d;letter-spacing:-.4px;line-height:1.25;text-wrap:balance;margin:0 0 10px}
+  #gateSignIn .gate-sub{font-size:15.5px;color:#5a5e75}
   #gateSignIn .gbtn::before{content:"";width:19px;height:19px;flex:0 0 19px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cpath fill='%23FFC107' d='M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.6-.4-3.9z'/%3E%3Cpath fill='%23FF3D00' d='M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z'/%3E%3Cpath fill='%234CAF50' d='M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z'/%3E%3Cpath fill='%231976D2' d='M43.6 20.1H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C36.9 39.2 44 34 44 24c0-1.3-.1-2.6-.4-3.9z'/%3E%3C/svg%3E") center/contain no-repeat}
-  #gateSignIn p:last-of-type{margin-top:22px;font-size:12.5px;color:#9a9db1}
+  #gateSignIn p:last-of-type{margin-top:22px;font-size:12.5px;color:#666a80}
   #gateInvite p b, #gateError p b{color:#1c1f3d}
   /* right visual panel */
   #authGate .gate-visual{flex:1;position:relative;overflow:hidden;background:linear-gradient(155deg,#e9f2fe 0%,#f1ecfe 52%,#e7f8ef 115%)}
@@ -603,7 +605,7 @@
     #authGate p{font-size:15.5px;line-height:1.65}
     /* headline is the sign-in paragraph's first line — sized so the whole
        line fits the column and never breaks word-by-word */
-    #gateSignIn p:first-of-type::first-line{font-size:clamp(18px,5.6vw,24px);letter-spacing:-.5px;line-height:1.3}
+    #gateSignIn .gate-h{font-size:clamp(18px,5.6vw,24px);letter-spacing:-.5px;line-height:1.3}
     #authGate .gbtn{width:100%;height:52px;font-size:16px;white-space:nowrap;padding:0 16px;margin-top:28px;border-radius:10px}
     #authGate .gbtn.ghost{width:100%;height:48px;font-size:15px}
     #gateSignIn p:last-of-type{margin-top:20px;font-size:12.5px}
@@ -623,13 +625,14 @@
     </div>
     <div id="gateSignIn" style="display:none">
       <div class="gate-logo">Book<span>View</span></div>
-      <p>Your whole book. One screen.<br>Sign in with the Google account your invitation was sent to.</p>
+      <p class="gate-h">Your whole book. One screen.</p>
+      <p class="gate-sub">Sign in with the Google account your invitation was sent to.</p>
       <button class="gbtn" onclick="bvSignIn()">Continue with Google</button>
       <p style="font-size:12.5px">BookView never stores client identifiers — cases are labels only.</p>
     </div>
     <div id="gateInvite" style="display:none">
       <div class="gate-logo">Book<span>View</span></div>
-      <p><b>BookView is invite-only.</b><br>This Google account isn't on the invitation list, so there's no board for it yet. If you were invited under a different email, sign out and use that one — otherwise, join the founding list at bookview.llc.</p>
+      <p><b>BookView is invite-only.</b><br>This Google account isn't on the invitation list, so there's no board for it yet. If you were invited under a different email, sign out and use that one — otherwise, join the founding list at <a href="https://bookview.llc">bookview.llc</a>.</p>
       <button class="gbtn ghost" onclick="bvSignOut()">Sign out</button>
     </div>
     <div id="gateError" style="display:none">
@@ -672,7 +675,7 @@
     <div class="seg-inner">
       <button id="tab-dash" class="active" onclick="showTab('dash')">Dashboard</button>
       <button id="tab-tasks" onclick="showTab('tasks')">Tasks</button>
-      <button id="tab-va" class="va-tab" onclick="openVA()"><span class="orb-tile tab"><canvas class="va-orb" width="44" height="44"></canvas></span>VA</button>
+      <button id="tab-va" class="va-tab" onclick="openVA()"><span class="orb-tile tab"><canvas class="va-orb" width="44" height="44"></canvas></span>Vera</button>
       <button id="tab-lic" onclick="showTab('lic')">Licenses</button>
       <button id="tab-cal" onclick="showTab('cal')">Calendar</button>
     </div>
@@ -732,7 +735,7 @@
             <select id="lfCE" aria-label="CE status"><option>CE complete</option><option>CE in progress</option><option>CE outstanding</option></select>
             <button class="btn" onclick="addLicenseForm()">Add</button>
           </div>
-          <p class="dim" style="margin-top:8px">Or just tell VA: “Add my Florida license, expires Jun 2028.”</p>
+          <p class="dim" style="margin-top:8px">Or just tell Vera: “Add my Florida license, expires Jun 2028.”</p>
         </div>
       </section>
 
@@ -755,13 +758,13 @@
 
     <!-- AI ASSISTANT -->
     <aside class="card ai" id="vaPanel">
-      <h2><span class="orb-tile lg"><canvas class="va-orb" width="76" height="76"></canvas></span>VA<button class="va-x" onclick="closeVA()" aria-label="Close VA">×</button></h2>
+      <h2><span class="orb-tile lg"><canvas class="va-orb" width="76" height="76"></canvas></span>Vera<button class="va-x" onclick="closeVA()" aria-label="Close Vera">×</button></h2>
       <p class="card-sub">Your Virtual Assistant. Talk instead of typing into forms — drafts are shown before anything is saved.</p>
       <div class="va-credits" id="vaCredits"></div>
       <div class="chat" id="chat"></div>
       <div class="chips-ai" id="chips"></div>
       <div class="ai-input">
-        <input id="aiText" type="text" placeholder="Message VA" autocomplete="off">
+        <input id="aiText" type="text" placeholder="Message Vera" autocomplete="off">
         <button class="mic-btn" id="micBtn" onclick="toggleMic()" aria-label="Voice input"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2.5" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/></svg></button>
         <button onclick="sendAI()" aria-label="Send">↑</button>
       </div>
@@ -782,7 +785,7 @@
     Tasks</button>
   <button data-mv="ai" onclick="showMobile('ai')">
     <span class="orb-tile tab"><canvas class="va-orb" width="44" height="44"></canvas></span>
-    VA</button>
+    Vera</button>
   <button data-mv="lic" onclick="showMobile('lic')">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="8.5" cy="11" r="2"/><path d="M6 16.5c.6-1.4 1.4-2 2.5-2s1.9.6 2.5 2M14.5 9.5h4M14.5 13h4"/></svg>
     Licenses</button>
@@ -824,7 +827,7 @@
     <div class="fr-choices">
       <button class="fr-choice" onclick="frChoose('explore')"><b>Explore the demo book</b><span>Look around a sample book of 14 cases first.</span></button>
       <button class="fr-choice" onclick="frChoose('import')"><b>Import my book</b><span>Bring a carrier CSV — identifiers are stripped on your device.</span></button>
-      <button class="fr-choice" onclick="frChoose('empty')"><b>Start empty</b><span>A clean board — add cases by talking to VA.</span></button>
+      <button class="fr-choice" onclick="frChoose('empty')"><b>Start empty</b><span>A clean board — add cases by talking to Vera.</span></button>
     </div>
   </div>
 </div>
@@ -990,8 +993,8 @@ function linePill(line){
 }
 function renderCases(){
   if (!S.cases.length) {
-    document.getElementById("caseRows").innerHTML = '<tr><td colspan="6" class="empty-cell">No cases yet. Import your book from a CSV, or tell VA to add a case \u2014 the board fills in from there.</td></tr>';
-    document.getElementById("caseList").innerHTML = '<div class="empty-cell">No cases yet. Import your book from a CSV, or tell VA to add a case.</div>';
+    document.getElementById("caseRows").innerHTML = '<tr><td colspan="6" class="empty-cell">No cases yet. Import your book from a CSV, or tell Vera to add a case \u2014 the board fills in from there.</td></tr>';
+    document.getElementById("caseList").innerHTML = '<div class="empty-cell">No cases yet. Import your book from a CSV, or tell Vera to add a case.</div>';
     return;
   }
   const groups = STATUSES
@@ -1125,7 +1128,7 @@ function renderLicenses(){
       '<span class="lic-exp ' + cls + '">Renews ' + fmtDate(L.expires) + ' · ' + d + ' days left</span></div>' +
       '<div class="lic-ce">' + L.ce + '</div>' +
       '<div class="chips"><span class="chip-lbl">Carrier appointments</span>' + chips + '</div></div>';
-  }).join("") : '<div class="dim" style="padding:6px 2px">No licenses tracked yet — add your first one below, or ask VA.</div>';
+  }).join("") : '<div class="dim" style="padding:6px 2px">No licenses tracked yet — add your first one below, or ask Vera.</div>';
 }
 
 /* ============ CALENDAR (week + month, Google-Calendar style) ============ */
@@ -1451,7 +1454,7 @@ function renderCredits(){
   const el = document.getElementById("vaCredits"); if (!el) return;
   const n = creditsLeft();
   el.className = "va-credits" + (n <= 0 ? " out" : n < 100 ? " low" : "");
-  el.innerHTML = "<span>" + n + " tasks left</span>" + (n < 100 ? '<button onclick="demoTopUp()">Top up 1,000 \u00B7 $40</button>' : "");
+  el.innerHTML = "<span>" + n + " Vera tasks left</span>" + (n < 100 ? '<button onclick="demoTopUp()">Top up 1,000 \u00B7 $40</button>' : "");
 }
 function demoTopUp(){
   S.vaCredits = creditsLeft() + 1000; save(); renderCredits();
@@ -1462,7 +1465,7 @@ function sendAI(){
   const v = inp.value.trim(); if (!v) return;
   if (creditsLeft() <= 0){
     inp.value = "";
-    botMsg("You\u2019re out of VA tasks. Your board works as normal \u2014 tasks only cover VA. Top up to keep going, or wait for next month\u2019s 1,000.");
+    botMsg("You\u2019re out of Vera tasks. Your board works as normal \u2014 tasks only cover Vera. Top up to keep going, or wait for next month\u2019s 1,000.");
     renderCredits();
     return;
   }
